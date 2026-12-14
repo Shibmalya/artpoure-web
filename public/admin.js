@@ -594,7 +594,7 @@ function updateDashboardOverview() {
 
                 return `
                     <div class="dash-low-stock-card" data-product-id="${safeId}">
-                        <img src="${safeThumb}" alt="${safeTitle}" class="dash-low-stock-thumb" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80'">
+                        <img src="${safeThumb}" alt="${safeTitle}" class="dash-low-stock-thumb" loading="lazy">
                         <div class="dash-low-stock-info">
                             <h5 class="dash-low-stock-title" title="${safeTitle}">${safeTitle}</h5>
                             <div class="dash-low-stock-meta">
@@ -607,6 +607,13 @@ function updateDashboardOverview() {
                     </div>
                 `;
             }).join('');
+
+            const fallbackImg = 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80';
+            el.dashLowStockList.querySelectorAll('.dash-low-stock-thumb').forEach(img => {
+                img.addEventListener('error', () => {
+                    if (img.src !== fallbackImg) img.src = fallbackImg;
+                }, { once: true });
+            });
 
             el.dashLowStockList.querySelectorAll('.edit-low-stock-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -697,7 +704,7 @@ function renderProductsGrid() {
         return `
             <div class="product-admin-card" data-product-id="${safeProdId}">
                 <div class="card-image-wrap">
-                    <img src="${safeThumb}" alt="${safeFullName}" class="card-product-img" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80'">
+                    <img src="${safeThumb}" alt="${safeFullName}" class="card-product-img" loading="lazy">
                     <span class="card-category-badge">${safeCategory}</span>
                     ${isArrival ? '<span class="card-category-badge" style="top: 36px; background: rgba(184, 134, 11, 0.95); color: #fff;">✦ NEW ARRIVAL</span>' : ''}
                     <span class="card-price-badge">₹${formattedPrice}</span>
@@ -721,6 +728,13 @@ function renderProductsGrid() {
             </div>
         `;
     }).join('');
+
+    const fallbackProdImg = 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80';
+    el.productsGrid.querySelectorAll('.card-product-img').forEach(img => {
+        img.addEventListener('error', () => {
+            if (img.src !== fallbackProdImg) img.src = fallbackProdImg;
+        }, { once: true });
+    });
 
     // Attach card action listeners
     el.productsGrid.querySelectorAll('.edit-prod-btn').forEach(btn => {
