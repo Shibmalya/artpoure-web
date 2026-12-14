@@ -74,8 +74,9 @@ function safeHex(val, fallback = '#2A2825') {
 }
 
 document.addEventListener('click', async (e) => {
-    if (e.target && e.target.closest('#guestBtn, .btn-guest, [data-action="guest"], #continueAsGuest')) {
+    if (e.target && e.target.closest('#guestBtn, .btn-guest')) {
         try {
+            localStorage.setItem('artpoure_guest_mode', 'true');
             await ensureAuthSession();
         } catch (err) {
             console.error("Guest login click error:", err);
@@ -403,7 +404,19 @@ const elements = {
     profileNotifToggle: document.getElementById('profileNotifToggle'),
     profileNotifSub: document.getElementById('profileNotifSub'),
     profileAuthBtn: document.getElementById('profileAuthBtn'),
-    profileAuthBtnText: document.getElementById('profileAuthBtnText')
+    profileAuthBtnText: document.getElementById('profileAuthBtnText'),
+    // Welcome Auth Modal Elements
+    welcomeAuthOverlay: document.getElementById('welcomeAuthOverlay'),
+    closeWelcomeAuthBtn: document.getElementById('closeWelcomeAuthBtn'),
+    welcomeTabSignIn: document.getElementById('welcomeTabSignIn'),
+    welcomeTabSignUp: document.getElementById('welcomeTabSignUp'),
+    welcomeAuthForm: document.getElementById('welcomeAuthForm'),
+    welcomeEmailInput: document.getElementById('welcomeEmailInput'),
+    welcomePasswordInput: document.getElementById('welcomePasswordInput'),
+    welcomeAuthError: document.getElementById('welcomeAuthError'),
+    welcomeEmailSubmitBtn: document.getElementById('welcomeEmailSubmitBtn'),
+    welcomeGoogleBtn: document.getElementById('welcomeGoogleBtn'),
+    continueAsGuestBtn: document.getElementById('continueAsGuest')
 };
 
 // --- INITIALIZATION ---
@@ -411,13 +424,25 @@ async function init() {
     applyTheme(state.theme);
     setupScrollPhysics();
     setupEventListeners();
+    setupWelcomeAuthListeners();
     updateCurrentAddressDisplay();
     updateProfileModalDisplay();
+
+    let initialAuthChecked = false;
     onAuthStateChanged(auth, async (user) => {
         updateProfileModalDisplay();
         if (user && !user.isAnonymous) {
+            localStorage.removeItem('artpoure_guest_mode');
+            closeWelcomeAuthModal();
             const priorAnonUid = localStorage.getItem('artpoure_prior_anonymous_uid');
             await preserveAndMergeGuestData(priorAnonUid, user.uid);
+        }
+        if (!initialAuthChecked) {
+            initialAuthChecked = true;
+            const hasChosenGuest = localStorage.getItem('artpoure_guest_mode') === 'true';
+            if ((!user || user.isAnonymous) && !hasChosenGuest) {
+                openWelcomeAuthModal();
+            }
         }
     });
     await fetchCatalog();
@@ -1735,10 +1760,10 @@ function setupEventListeners() {
             if (nameInput) nameInput.classList.remove('input-invalid');
             if (phoneInput) phoneInput.classList.remove('input-invalid');
 
-            // Auto-fetch profile name and number if user is logged in (strip +91, exactly 10 digits)
+            // Auto-fetch profile name and number only if user has explicitly provided them (never hardcode personal fallbacks)
             const currentUser = auth.currentUser;
-            const profileName = (currentUser && currentUser.displayName) || localStorage.getItem('user_profile_name') || 'Ananya Dey';
-            const rawProfilePhone = (currentUser && currentUser.phoneNumber) || localStorage.getItem('user_profile_phone') || '7003248681';
+            const profileName = (currentUser && currentUser.displayName) || localStorage.getItem('user_profile_name') || '';
+            const rawProfilePhone = (currentUser && currentUser.phoneNumber) || localStorage.getItem('user_profile_phone') || '';
             const cleanProfilePhone = rawProfilePhone.replace(/\D/g, '').slice(-10);
 
             if (nameInput && !nameInput.value.trim() && profileName) {
@@ -2046,7 +2071,7 @@ function setupEventListeners() {
 
     if (elements.editProfileNameBtn) {
         elements.editProfileNameBtn.addEventListener('click', () => {
-            const currentName = localStorage.getItem('user_profile_name') || (auth.currentUser && auth.currentUser.displayName) || "Ananya Dey";
+            const currentName = localStorage.getItem('user_profile_name') || (auth.currentUser && auth.currentUser.displayName) || "";
             const newName = prompt("Enter your full name:", currentName);
             if (newName && newName.trim()) {
                 localStorage.setItem('user_profile_name', newName.trim());
@@ -2059,7 +2084,7 @@ function setupEventListeners() {
 
     if (elements.editProfilePhoneBtn) {
         elements.editProfilePhoneBtn.addEventListener('click', () => {
-            const currentPhone = localStorage.getItem('user_profile_phone') || (auth.currentUser && auth.currentUser.phoneNumber) || "7003248681";
+            const currentPhone = localStorage.getItem('user_profile_phone') || (auth.currentUser && auth.currentUser.phoneNumber) || "";
             const rawPhone = prompt("Enter 10-digit mobile number:", currentPhone);
             if (rawPhone !== null) {
                 const cleanPhone = rawPhone.replace(/\D/g, '').slice(-10);
@@ -2142,68 +2167,17 @@ function setupEventListeners() {
             if (auth.currentUser && !auth.currentUser.isAnonymous) {
                 if (confirm("Are you sure you want to sign out?")) {
                     await signOut(auth);
+                    localStorage.removeItem('user_profile_name');
+                    localStorage.removeItem('user_profile_phone');
+                    localStorage.removeItem('user_profile_avatar');
+                    localStorage.removeItem('artpoure_guest_mode');
                     updateProfileModalDisplay();
+                    closeProfileModal();
+                    openWelcomeAuthModal();
                 }
             } else {
-                const current = auth.currentUser;
-                const isAnon = current && current.isAnonymous;
-                const priorAnonUid = isAnon ? current.uid : null;
-                if (priorAnonUid) {
-                    localStorage.setItem('artpoure_prior_anonymous_uid', priorAnonUid);
-                }
-
-                try {
-                    const provider = new GoogleAuthProvider();
-                    if (isAnon) {
-                        try {
-                            const linkRes = await linkWithPopup(current, provider);
-                            console.log("Upgraded anonymous user via linkWithPopup in-place! UID:", linkRes.user?.uid);
-                            await preserveAndMergeGuestData(priorAnonUid, linkRes.user?.uid);
-                            updateProfileModalDisplay();
-                            return;
-                        } catch (linkErr) {
-                            console.warn("linkWithPopup failed, falling back to signInWithPopup:", linkErr);
-                        }
-                    }
-
-                    const signRes = await signInWithPopup(auth, provider);
-                    await preserveAndMergeGuestData(priorAnonUid, signRes.user?.uid);
-                    updateProfileModalDisplay();
-                } catch (err) {
-                    console.log("Popup sign in cancelled or blocked:", err);
-                    const email = prompt("Enter your email to sign in or register:");
-                    if (email && email.includes('@')) {
-                        const pass = prompt("Enter password (minimum 6 characters):");
-                        if (pass && pass.length >= 6) {
-                            const credential = EmailAuthProvider.credential(email.trim(), pass);
-                            if (isAnon) {
-                                try {
-                                    const linkRes = await linkWithCredential(current, credential);
-                                    console.log("Upgraded anonymous user via linkWithCredential in-place! UID:", linkRes.user?.uid);
-                                    await preserveAndMergeGuestData(priorAnonUid, linkRes.user?.uid);
-                                    updateProfileModalDisplay();
-                                    return;
-                                } catch (linkErr) {
-                                    console.warn("linkWithCredential failed, attempting direct sign in/up:", linkErr);
-                                }
-                            }
-
-                            try {
-                                const authRes = await signInWithEmailAndPassword(auth, email.trim(), pass);
-                                await preserveAndMergeGuestData(priorAnonUid, authRes.user?.uid);
-                                updateProfileModalDisplay();
-                            } catch (authErr) {
-                                try {
-                                    const createRes = await createUserWithEmailAndPassword(auth, email.trim(), pass);
-                                    await preserveAndMergeGuestData(priorAnonUid, createRes.user?.uid);
-                                    updateProfileModalDisplay();
-                                } catch (createErr) {
-                                    alert("Authentication failed: " + (createErr.message || authErr.message));
-                                }
-                            }
-                        }
-                    }
-                }
+                closeProfileModal();
+                openWelcomeAuthModal();
             }
         });
     }
@@ -2324,6 +2298,206 @@ export function closeProfileModal() {
 window.openProfileModal = openProfileModal;
 window.closeProfileModal = closeProfileModal;
 
+// --- FIRST-VISIT WELCOME AUTH MODAL CONTROLLERS ---
+let welcomeAuthMode = 'signin';
+
+function setWelcomeAuthError(message) {
+    const errEl = elements.welcomeAuthError;
+    if (!errEl) return;
+    if (message) {
+        errEl.textContent = message;
+        errEl.style.display = 'block';
+    } else {
+        errEl.textContent = '';
+        errEl.style.display = 'none';
+    }
+}
+
+function setWelcomeAuthBusy(busy) {
+    if (elements.welcomeEmailSubmitBtn) elements.welcomeEmailSubmitBtn.disabled = busy;
+    if (elements.welcomeGoogleBtn) elements.welcomeGoogleBtn.disabled = busy;
+    if (elements.continueAsGuestBtn) elements.continueAsGuestBtn.disabled = busy;
+}
+
+function formatWelcomeAuthError(err) {
+    const code = err?.code || '';
+    if (code === 'auth/invalid-email') return 'Please enter a valid email address.';
+    if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+        return 'Incorrect email or password. Please verify and try again.';
+    }
+    if (code === 'auth/email-already-in-use' || code === 'auth/credential-already-in-use') {
+        return 'An account already exists with this email. Switch to Sign In to continue.';
+    }
+    if (code === 'auth/weak-password') return 'Password must be at least 6 characters.';
+    if (code === 'auth/popup-closed-by-user') return 'Google sign-in window was closed before completion.';
+    if (code === 'auth/popup-blocked') return 'Pop-up was blocked by your browser. Please allow pop-ups or sign in with email.';
+    return err?.message || 'Unable to sign in right now. Please try again.';
+}
+
+export function openWelcomeAuthModal() {
+    const overlay = document.getElementById('welcomeAuthOverlay') || elements.welcomeAuthOverlay;
+    if (!overlay) return;
+    setWelcomeAuthError('');
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+}
+
+export function closeWelcomeAuthModal() {
+    const overlay = document.getElementById('welcomeAuthOverlay') || elements.welcomeAuthOverlay;
+    if (!overlay) return;
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+}
+
+async function continueAsGuestMode() {
+    localStorage.setItem('artpoure_guest_mode', 'true');
+    closeWelcomeAuthModal();
+    updateProfileModalDisplay();
+    try {
+        await ensureAuthSession();
+        updateProfileModalDisplay();
+    } catch (err) {
+        console.warn("Guest session initialization warning:", err);
+    }
+}
+
+function setupWelcomeAuthListeners() {
+    const setMode = (mode) => {
+        welcomeAuthMode = mode === 'signup' ? 'signup' : 'signin';
+        if (elements.welcomeTabSignIn) {
+            const active = welcomeAuthMode === 'signin';
+            elements.welcomeTabSignIn.classList.toggle('active', active);
+            elements.welcomeTabSignIn.setAttribute('aria-selected', String(active));
+        }
+        if (elements.welcomeTabSignUp) {
+            const active = welcomeAuthMode === 'signup';
+            elements.welcomeTabSignUp.classList.toggle('active', active);
+            elements.welcomeTabSignUp.setAttribute('aria-selected', String(active));
+        }
+        if (elements.welcomeEmailSubmitBtn) {
+            elements.welcomeEmailSubmitBtn.textContent = welcomeAuthMode === 'signup' ? 'REGISTER & CONTINUE' : 'SIGN IN';
+        }
+        if (elements.welcomePasswordInput) {
+            elements.welcomePasswordInput.setAttribute('autocomplete', welcomeAuthMode === 'signup' ? 'new-password' : 'current-password');
+        }
+        setWelcomeAuthError('');
+    };
+
+    elements.welcomeTabSignIn?.addEventListener('click', () => setMode('signin'));
+    elements.welcomeTabSignUp?.addEventListener('click', () => setMode('signup'));
+
+    elements.closeWelcomeAuthBtn?.addEventListener('click', continueAsGuestMode);
+    elements.continueAsGuestBtn?.addEventListener('click', continueAsGuestMode);
+
+    elements.welcomeAuthOverlay?.addEventListener('click', (e) => {
+        if (e.target === elements.welcomeAuthOverlay) {
+            continueAsGuestMode();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && elements.welcomeAuthOverlay?.classList.contains('open')) {
+            continueAsGuestMode();
+        }
+    });
+
+    elements.welcomeGoogleBtn?.addEventListener('click', async () => {
+        setWelcomeAuthError('');
+        setWelcomeAuthBusy(true);
+        const current = auth.currentUser;
+        const isAnon = current && current.isAnonymous;
+        const priorAnonUid = isAnon ? current.uid : null;
+        if (priorAnonUid) {
+            localStorage.setItem('artpoure_prior_anonymous_uid', priorAnonUid);
+        }
+
+        try {
+            const provider = new GoogleAuthProvider();
+            if (isAnon) {
+                try {
+                    const linkRes = await linkWithPopup(current, provider);
+                    await preserveAndMergeGuestData(priorAnonUid, linkRes.user?.uid);
+                    localStorage.removeItem('artpoure_guest_mode');
+                    closeWelcomeAuthModal();
+                    updateProfileModalDisplay();
+                    return;
+                } catch (linkErr) {
+                    if (linkErr?.code === 'auth/popup-closed-by-user' || linkErr?.code === 'auth/popup-blocked') {
+                        throw linkErr;
+                    }
+                    console.warn("linkWithPopup fallback to signInWithPopup:", linkErr);
+                }
+            }
+            const signRes = await signInWithPopup(auth, provider);
+            await preserveAndMergeGuestData(priorAnonUid, signRes.user?.uid);
+            localStorage.removeItem('artpoure_guest_mode');
+            closeWelcomeAuthModal();
+            updateProfileModalDisplay();
+        } catch (err) {
+            setWelcomeAuthError(formatWelcomeAuthError(err));
+        } finally {
+            setWelcomeAuthBusy(false);
+        }
+    });
+
+    elements.welcomeAuthForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        setWelcomeAuthError('');
+        const email = (elements.welcomeEmailInput?.value || '').trim();
+        const pass = elements.welcomePasswordInput?.value || '';
+
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            setWelcomeAuthError('Please enter a valid email address.');
+            return;
+        }
+        if (pass.length < 6) {
+            setWelcomeAuthError('Password must be at least 6 characters.');
+            return;
+        }
+
+        setWelcomeAuthBusy(true);
+        const current = auth.currentUser;
+        const isAnon = current && current.isAnonymous;
+        const priorAnonUid = isAnon ? current.uid : null;
+        if (priorAnonUid) {
+            localStorage.setItem('artpoure_prior_anonymous_uid', priorAnonUid);
+        }
+
+        try {
+            let authResult = null;
+            if (welcomeAuthMode === 'signup') {
+                if (isAnon) {
+                    try {
+                        const credential = EmailAuthProvider.credential(email, pass);
+                        authResult = await linkWithCredential(current, credential);
+                    } catch (linkErr) {
+                        if (linkErr?.code === 'auth/email-already-in-use' || linkErr?.code === 'auth/credential-already-in-use') {
+                            throw linkErr;
+                        }
+                        authResult = await createUserWithEmailAndPassword(auth, email, pass);
+                    }
+                } else {
+                    authResult = await createUserWithEmailAndPassword(auth, email, pass);
+                }
+            } else {
+                authResult = await signInWithEmailAndPassword(auth, email, pass);
+            }
+
+            await preserveAndMergeGuestData(priorAnonUid, authResult?.user?.uid);
+            localStorage.removeItem('artpoure_guest_mode');
+            closeWelcomeAuthModal();
+            updateProfileModalDisplay();
+        } catch (err) {
+            setWelcomeAuthError(formatWelcomeAuthError(err));
+        } finally {
+            setWelcomeAuthBusy(false);
+        }
+    });
+}
+
+window.openWelcomeAuthModal = openWelcomeAuthModal;
+window.closeWelcomeAuthModal = closeWelcomeAuthModal;
+
 // --- PROFILE DISPLAY SYNCHRONIZER (1:1 with Android ProfileScreen.kt) ---
 function updateProfileModalDisplay() {
     const user = auth.currentUser;
@@ -2333,11 +2507,11 @@ function updateProfileModalDisplay() {
     const storedAvatar = localStorage.getItem('user_profile_avatar');
 
     // Name
-    const displayName = (user && user.displayName) || storedName || (isAnon ? "Guest Account" : "Ananya Dey");
+    const displayName = (user && user.displayName) || storedName || (isAnon ? "Guest Account" : "Valued Client");
     if (elements.profileUserName) elements.profileUserName.textContent = displayName;
 
     // Email
-    const displayEmail = (user && user.email) || (isAnon ? "Client Account (Guest Session)" : "ananya@artpoure.in");
+    const displayEmail = (user && user.email) || (isAnon ? "Client Account (Guest Session)" : "Signed-in Client");
     if (elements.profileUserEmail) elements.profileUserEmail.textContent = displayEmail;
 
     // Status Badge
@@ -2345,8 +2519,8 @@ function updateProfileModalDisplay() {
         elements.profileStatusBadge.textContent = isAnon ? "GUEST CLIENT" : "VERIFIED MEMBER";
     }
 
-    // Phone
-    const displayPhone = (user && user.phoneNumber) || storedPhone || "7003248681";
+    // Phone (never fall back to a hardcoded personal number)
+    const displayPhone = (user && user.phoneNumber) || storedPhone || "";
     if (elements.profileUserPhone) {
         const clean = displayPhone.replace(/\D/g, '').slice(-10);
         elements.profileUserPhone.textContent = clean ? `+91 ${clean}` : "No phone number added";
@@ -2416,10 +2590,10 @@ function openCheckoutScreen() {
     if (elements.checkoutEmptyState) elements.checkoutEmptyState.style.display = 'none';
     if (checkoutContainer) checkoutContainer.style.display = 'grid';
 
-    // Auto-fetch profile name and phone from Auth or LocalStorage if not already filled
+    // Auto-fetch profile name and phone only if explicitly set by user or auth provider
     const currentUser = auth.currentUser;
-    const profileName = (currentUser && currentUser.displayName) || localStorage.getItem('user_profile_name') || 'Ananya Dey';
-    let profilePhone = (currentUser && currentUser.phoneNumber) || localStorage.getItem('user_profile_phone') || '7003248681';
+    const profileName = (currentUser && currentUser.displayName) || localStorage.getItem('user_profile_name') || '';
+    let profilePhone = (currentUser && currentUser.phoneNumber) || localStorage.getItem('user_profile_phone') || '';
     profilePhone = profilePhone.replace(/\D/g, '');
     if (profilePhone.length === 12 && profilePhone.startsWith('91')) {
         profilePhone = profilePhone.slice(2);
@@ -2427,14 +2601,11 @@ function openCheckoutScreen() {
     if (profilePhone.length > 10) {
         profilePhone = profilePhone.slice(-10);
     }
-    if (!profilePhone) {
-        profilePhone = '7003248681';
-    }
 
     if (elements.checkoutReceiverName && !elements.checkoutReceiverName.value.trim() && profileName) {
         elements.checkoutReceiverName.value = profileName;
     }
-    if (elements.checkoutReceiverPhone && !elements.checkoutReceiverPhone.value.trim()) {
+    if (elements.checkoutReceiverPhone && !elements.checkoutReceiverPhone.value.trim() && profilePhone) {
         elements.checkoutReceiverPhone.value = profilePhone;
     }
 
