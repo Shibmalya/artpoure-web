@@ -1427,7 +1427,7 @@ function updateAmbientVideo() {
         // ArtClusive background videos: exclusive_light.mp4 for dark mode, exclusive_dark.mp4 for light mode
         targetSrc = isDark ? 'videos/exclusive_light.mp4' : 'videos/exclusive_dark.mp4';
     } else {
-        targetSrc = 'https://assets.mixkit.co/videos/preview/mixkit-curtain-of-golden-silk-blowing-in-the-wind-41551-large.mp4';
+        targetSrc = isDark ? 'videos/dark_moody_loop.mp4' : 'videos/light_airy_loop.mp4';
     }
 
     const currentSource = video.querySelector('source');
