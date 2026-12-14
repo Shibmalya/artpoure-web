@@ -40,6 +40,33 @@ const ADMIN_EMAILS = [
     "deyananya98@gmail.com"
 ];
 
+// Security helpers: HTML escaping & URL/hex sanitization for admin templates
+function escapeHtml(val) {
+    if (val === null || val === undefined) return '';
+    return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function safeUrl(url, fallback = '') {
+    if (typeof url !== 'string') return fallback;
+    const trimmed = url.trim();
+    if (!trimmed) return fallback;
+    if (/^(https?:\/\/|data:image\/(png|jpe?g|webp|gif|svg\+xml);|blob:|\/|videos\/|images\/)/i.test(trimmed)) {
+        return escapeHtml(trimmed);
+    }
+    return fallback;
+}
+
+function safeHex(val, fallback = '#1A1A1A') {
+    if (typeof val !== 'string') return fallback;
+    const trimmed = val.trim();
+    return /^#[0-9A-Fa-f]{3,8}$/.test(trimmed) ? trimmed : fallback;
+}
+
 // App State
 const state = {
     user: null,
@@ -251,7 +278,7 @@ function showToast(message, type = 'info') {
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
     const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : '✦';
-    toast.innerHTML = `<span style="color: var(--gold);">${icon}</span> <span>${message}</span>`;
+    toast.innerHTML = `<span style="color: var(--gold);">${icon}</span> <span>${escapeHtml(message)}</span>`;
     el.toastContainer.appendChild(toast);
     setTimeout(() => {
         toast.style.opacity = '0';
@@ -561,19 +588,22 @@ function updateDashboardOverview() {
                 const formattedPrice = Number(p.priceInr || 0).toLocaleString('en-IN');
                 const badgeClass = stock === 0 ? 'dash-stock-badge-out' : 'dash-stock-badge-low';
                 const badgeLabel = stock === 0 ? 'Out of Stock' : (stock === 1 ? '1 Unit Left' : '2 Units Left');
+                const safeThumb = safeUrl(thumb, 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80');
+                const safeTitle = escapeHtml(p.fullName || p.id);
+                const safeId = escapeHtml(p.id);
 
                 return `
-                    <div class="dash-low-stock-card" data-product-id="${p.id}">
-                        <img src="${thumb}" alt="${p.fullName || p.id}" class="dash-low-stock-thumb" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80'">
+                    <div class="dash-low-stock-card" data-product-id="${safeId}">
+                        <img src="${safeThumb}" alt="${safeTitle}" class="dash-low-stock-thumb" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80'">
                         <div class="dash-low-stock-info">
-                            <h5 class="dash-low-stock-title" title="${p.fullName || p.id}">${p.fullName || p.id}</h5>
+                            <h5 class="dash-low-stock-title" title="${safeTitle}">${safeTitle}</h5>
                             <div class="dash-low-stock-meta">
                                 <span>₹${formattedPrice}</span>
                                 <span>•</span>
                                 <span class="${badgeClass}">${badgeLabel}</span>
                             </div>
                         </div>
-                        <button class="btn-card-action edit-low-stock-btn" data-id="${p.id}" style="padding: 6px 12px; font-size: 11px; flex: initial;">✎ Edit</button>
+                        <button class="btn-card-action edit-low-stock-btn" data-id="${safeId}" style="padding: 6px 12px; font-size: 11px; flex: initial;">✎ Edit</button>
                     </div>
                 `;
             }).join('');
@@ -654,32 +684,38 @@ function renderProductsGrid() {
         const totalStock = variantsList.reduce((sum, v) => sum + (typeof v.stockCount === 'number' ? v.stockCount : (v.inStock === false ? 0 : 1)), 0);
 
         const variantDots = variantsList.map(v => {
-            const swatch = v.swatchHex || '#1A1A1A';
-            return `<span class="variant-dot" style="background-color: ${swatch};" title="${v.colorName || 'Variant'}"></span>`;
+            const swatch = safeHex(v.swatchHex, '#1A1A1A');
+            return `<span class="variant-dot" style="background-color: ${swatch};" title="${escapeHtml(v.colorName || 'Variant')}"></span>`;
         }).join('');
 
+        const safeThumb = safeUrl(thumbnail, 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80');
+        const safeProdId = escapeHtml(prod.id);
+        const safeFullName = escapeHtml(prod.fullName || prod.id);
+        const safeEditorial = escapeHtml(prod.editorialTitle || '');
+        const safeCategory = escapeHtml(prod.category || 'HEIRLOOM');
+
         return `
-            <div class="product-admin-card" data-product-id="${prod.id}">
+            <div class="product-admin-card" data-product-id="${safeProdId}">
                 <div class="card-image-wrap">
-                    <img src="${thumbnail}" alt="${prod.fullName || prod.id}" class="card-product-img" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80'">
-                    <span class="card-category-badge">${prod.category || 'HEIRLOOM'}</span>
+                    <img src="${safeThumb}" alt="${safeFullName}" class="card-product-img" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80'">
+                    <span class="card-category-badge">${safeCategory}</span>
                     ${isArrival ? '<span class="card-category-badge" style="top: 36px; background: rgba(184, 134, 11, 0.95); color: #fff;">✦ NEW ARRIVAL</span>' : ''}
                     <span class="card-price-badge">₹${formattedPrice}</span>
                 </div>
                 <div class="card-body">
-                    <span class="card-editorial-title">${prod.editorialTitle || ''}</span>
-                    <h4 class="card-full-name">${prod.fullName || prod.id}</h4>
+                    <span class="card-editorial-title">${safeEditorial}</span>
+                    <h4 class="card-full-name">${safeFullName}</h4>
                     <div class="card-variants-row">
                         ${variantDots}
                         <span class="variant-count-text">${variantsList.length} color${variantsList.length === 1 ? '' : 's'}</span>
                         <span class="card-stock-badge ${totalStock > 0 ? 'in-stock' : 'out-of-stock'}">${totalStock > 0 ? `Stock: ${totalStock}` : 'OUT OF STOCK'}</span>
                     </div>
                     <div class="card-actions-bar" style="display: flex; flex-wrap: wrap; gap: 6px;">
-                        <button class="btn-card-action edit-prod-btn" data-id="${prod.id}">✎ Edit</button>
-                        <button class="btn-card-action toggle-arrival-btn ${isArrival ? 'active' : ''}" data-id="${prod.id}" style="${isArrival ? 'background: #B8860B; color: #fff; font-weight: 600;' : 'border-color: #B8860B; color: #5C4033;'}">
+                        <button class="btn-card-action edit-prod-btn" data-id="${safeProdId}">✎ Edit</button>
+                        <button class="btn-card-action toggle-arrival-btn ${isArrival ? 'active' : ''}" data-id="${safeProdId}" style="${isArrival ? 'background: #B8860B; color: #fff; font-weight: 600;' : 'border-color: #B8860B; color: #5C4033;'}">
                             ${isArrival ? '✓ In New Arrivals' : '+ New Arrival'}
                         </button>
-                        <button class="btn-card-action danger delete-prod-btn" data-id="${prod.id}">✕</button>
+                        <button class="btn-card-action danger delete-prod-btn" data-id="${safeProdId}">✕</button>
                     </div>
                 </div>
             </div>
@@ -797,7 +833,7 @@ function renderVariantGallery(card) {
 
     galleryEl.innerHTML = images.map((img, idx) => `
         <div class="variant-gallery-item" data-index="${idx}">
-            <img src="${img.url || img.previewUrl}" alt="Photo ${idx + 1}">
+            <img src="${safeUrl(img.url || img.previewUrl)}" alt="Photo ${idx + 1}">
             ${idx === 0 ? '<span class="primary-badge">Primary</span>' : ''}
             <button type="button" class="btn-remove-thumb" data-index="${idx}" title="Remove photo">✕</button>
         </div>
@@ -820,8 +856,8 @@ function createVariantCard(variantData = {}) {
     state.variantCounter++;
     const vId = variantData.id || `var-${state.variantCounter}`;
     const colorName = variantData.colorName || 'Royal Burgundy';
-    const swatchHex = variantData.swatchHex || '#800020';
-    const canvasHex = variantData.canvasHex || '#4A0E17';
+    const swatchHex = safeHex(variantData.swatchHex, '#800020');
+    const canvasHex = safeHex(variantData.canvasHex, '#4A0E17');
     const stockCount = typeof variantData.stockCount === 'number'
         ? variantData.stockCount
         : (variantData.inStock === false ? 0 : 1);
@@ -842,13 +878,13 @@ function createVariantCard(variantData = {}) {
 
     card.innerHTML = `
         <div class="variant-card-top">
-            <span class="variant-index-badge">VARIANT • ${vId.toUpperCase()}</span>
+            <span class="variant-index-badge">VARIANT • ${escapeHtml(vId.toUpperCase())}</span>
             <button type="button" class="btn-remove-variant">✕ Remove Variant</button>
         </div>
         <div class="variant-grid">
             <div class="form-field-group">
                 <label>Color Name *</label>
-                <input type="text" class="form-input variant-color-name" value="${colorName}" placeholder="e.g. Royal Burgundy" required>
+                <input type="text" class="form-input variant-color-name" value="${escapeHtml(colorName)}" placeholder="e.g. Royal Burgundy" required>
             </div>
             <div class="form-field-group">
                 <label>Swatch Hex</label>
@@ -1386,9 +1422,9 @@ function renderOrdersList() {
 
         const itemsList = ord.items || [];
         const itemsRows = itemsList.map(item => {
-            const title = item.fullName || item.title || item.productId || 'Heirloom';
-            const color = item.colorName || item.variantId || 'Standard';
-            const qty = item.quantity || 1;
+            const title = escapeHtml(item.fullName || item.title || item.productId || 'Heirloom');
+            const color = escapeHtml(item.colorName || item.variantId || 'Standard');
+            const qty = Math.max(1, Number(item.quantity || 1));
             const price = Number(item.unitPriceInr || item.priceInr || 0).toLocaleString('en-IN');
             return `
                 <tr>
@@ -1424,7 +1460,7 @@ function renderOrdersList() {
             payBadgeText = (payStatus === 'COLLECTED' ? 'COD: COLLECTED' : 'COD: PENDING_COD');
         } else if (payStatus === 'PARTIAL_PAID') {
             payStatusClass = 'pending';
-            payBadgeText = `PARTIAL PAID (₹${ord.advancePaidInr || 299})`;
+            payBadgeText = `PARTIAL PAID (₹${Number(ord.advancePaidInr || 299).toLocaleString('en-IN')})`;
         } else if (payStatus === 'PAID' || payStatus === 'COLLECTED') {
             payStatusClass = 'paid';
             payBadgeText = 'PREPAID: PAID';
@@ -1433,26 +1469,33 @@ function renderOrdersList() {
             payBadgeText = 'PREPAID: PENDING';
         }
 
-        const fulfillStatusClass = fulfillmentStatus.toLowerCase();
+        const fulfillStatusClass = fulfillmentStatus.toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        const safeDocId = escapeHtml(ord.id);
+        const safeOrderId = escapeHtml(orderId);
+        const safeReceiverName = escapeHtml(addr.receiverName || 'Guest Client');
+        const safePhoneText = escapeHtml(addr.receiverPhone || 'No Phone');
+        const safePhoneTel = escapeHtml(String(addr.receiverPhone || '').replace(/[^0-9+]/g, ''));
+        const safeFullAddr = escapeHtml(fullAddr || 'No address details');
+        const safeRzpPayId = escapeHtml(ord.razorpayPaymentId || '');
 
         return `
-            <div class="order-card ${hasConflict ? 'has-conflict' : ''}" data-order-id="${ord.id}">
+            <div class="order-card ${hasConflict ? 'has-conflict' : ''}" data-order-id="${safeDocId}">
                 <div class="order-card-header">
                     <div class="order-id-wrap">
-                        <span class="order-id-badge">${orderId}</span>
-                        <span class="order-date-text">• ${dateStr}</span>
+                        <span class="order-id-badge">${safeOrderId}</span>
+                        <span class="order-date-text">• ${escapeHtml(dateStr)}</span>
                     </div>
                     <div style="display: flex; gap: 8px; align-items: center;">
-                        <span class="status-badge ${payStatusClass}">${payBadgeText}</span>
-                        <span class="status-badge ${fulfillStatusClass}">${fulfillmentStatus}</span>
+                        <span class="status-badge ${payStatusClass}">${escapeHtml(payBadgeText)}</span>
+                        <span class="status-badge ${fulfillStatusClass}">${escapeHtml(fulfillmentStatus)}</span>
                     </div>
                 </div>
 
                 ${hasConflict ? `
                     <div style="background: rgba(229, 57, 53, 0.18); border: 1.5px solid #E53935; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; color: #FFCDD2; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-                        <div>⚠️ <strong>STOCK CONFLICT DETECTED:</strong> ${ord.conflictReason || '1-of-1 piece was claimed in another checkout. Please issue an immediate refund.'}</div>
+                        <div>⚠️ <strong>STOCK CONFLICT DETECTED:</strong> ${escapeHtml(ord.conflictReason || '1-of-1 piece was claimed in another checkout. Please issue an immediate refund.')}</div>
                         ${canRefund ? `
-                            <button type="button" class="btn-danger-action btn-sm issue-refund-btn" data-id="${ord.id}" style="padding: 5px 14px; font-size: 12px;">
+                            <button type="button" class="btn-danger-action btn-sm issue-refund-btn" data-id="${safeDocId}" style="padding: 5px 14px; font-size: 12px;">
                                 <span>💸 Issue Refund (₹${stats.remainingRefundableInr.toLocaleString('en-IN')})</span>
                             </button>
                         ` : ''}
@@ -1462,19 +1505,19 @@ function renderOrdersList() {
                 <div class="order-card-grid">
                     <div class="order-info-column">
                         <span class="order-info-label">Customer</span>
-                        <span class="order-info-value"><strong>${addr.receiverName || 'Guest Client'}</strong></span>
-                        <span class="order-info-value"><a href="tel:${addr.receiverPhone || ''}">📞 ${addr.receiverPhone || 'No Phone'}</a></span>
+                        <span class="order-info-value"><strong>${safeReceiverName}</strong></span>
+                        <span class="order-info-value"><a href="tel:${safePhoneTel}">📞 ${safePhoneText}</a></span>
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Shipping Destination</span>
-                        <span class="order-info-value">${fullAddr || 'No address details'}</span>
+                        <span class="order-info-value">${safeFullAddr}</span>
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Payment & Grand Total</span>
                         <span class="order-info-value" style="font-size: 16px; font-weight: 700; color: var(--gold);">₹${formattedTotal}</span>
-                        <span class="order-info-value" style="font-size: 11px; color: var(--text-muted);">${ord.razorpayPaymentId ? `Razorpay ID: ${ord.razorpayPaymentId}` : (payMethod === 'COD' ? `Insured COD (${payStatus})` : payMethod)}</span>
+                        <span class="order-info-value" style="font-size: 11px; color: var(--text-muted);">${safeRzpPayId ? `Razorpay ID: ${safeRzpPayId}` : (payMethod === 'COD' ? `Insured COD (${escapeHtml(payStatus)})` : escapeHtml(payMethod))}</span>
                     </div>
                 </div>
 
@@ -1496,7 +1539,7 @@ function renderOrdersList() {
                 <div class="order-fulfillment-box" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
                     <div style="display: flex; align-items: center; gap: 6px;">
                         <label style="font-size: 11px; font-weight: 600; color: var(--gold);">FULFILLMENT:</label>
-                        <select class="fulfillment-select order-status-select" data-id="${ord.id}">
+                        <select class="fulfillment-select order-status-select" data-id="${safeDocId}">
                             <option value="CONFIRMED" ${fulfillmentStatus === 'CONFIRMED' ? 'selected' : ''}>CONFIRMED</option>
                             <option value="PACKED" ${fulfillmentStatus === 'PACKED' ? 'selected' : ''}>PACKED</option>
                             <option value="SHIPPED" ${fulfillmentStatus === 'SHIPPED' ? 'selected' : ''}>SHIPPED</option>
@@ -1508,7 +1551,7 @@ function renderOrdersList() {
 
                     <div style="display: flex; align-items: center; gap: 6px;">
                         <label style="font-size: 11px; font-weight: 600; color: var(--gold);">PAYMENT:</label>
-                        <select class="fulfillment-select order-payment-status-select" data-id="${ord.id}">
+                        <select class="fulfillment-select order-payment-status-select" data-id="${safeDocId}">
                             ${payMethod === 'COD' ? `
                                 <option value="PENDING_COD" ${payStatus === 'PENDING_COD' ? 'selected' : ''}>COD: PENDING_COD</option>
                                 <option value="COLLECTED" ${payStatus === 'COLLECTED' ? 'selected' : ''}>COD: COLLECTED</option>
@@ -1523,21 +1566,21 @@ function renderOrdersList() {
                         </select>
                     </div>
 
-                    <input type="text" class="fulfillment-input order-courier-input" placeholder="Courier (e.g. BlueDart)" value="${courier}" data-id="${ord.id}" style="max-width: 140px;">
-                    <input type="text" class="fulfillment-input order-tracking-input" placeholder="AWB / Tracking #" value="${trackingNum}" data-id="${ord.id}" style="max-width: 140px;">
+                    <input type="text" class="fulfillment-input order-courier-input" placeholder="Courier (e.g. BlueDart)" value="${escapeHtml(courier)}" data-id="${safeDocId}" style="max-width: 140px;">
+                    <input type="text" class="fulfillment-input order-tracking-input" placeholder="AWB / Tracking #" value="${escapeHtml(trackingNum)}" data-id="${safeDocId}" style="max-width: 140px;">
 
-                    <button class="btn-primary-action btn-sm save-fulfillment-btn" data-id="${ord.id}">
+                    <button class="btn-primary-action btn-sm save-fulfillment-btn" data-id="${safeDocId}">
                         <span>Save Update</span>
                     </button>
 
                     ${(ord.razorpayOrderId && (payStatus === 'PENDING' || payStatus === 'PENDING_ADVANCE')) ? `
-                        <button type="button" class="btn-secondary-action btn-sm sync-razorpay-btn" data-id="${ord.id}" title="Reconcile live payment status with Razorpay" style="padding: 4px 10px; font-size: 11px;">
+                        <button type="button" class="btn-secondary-action btn-sm sync-razorpay-btn" data-id="${safeDocId}" title="Reconcile live payment status with Razorpay" style="padding: 4px 10px; font-size: 11px;">
                             <span>↻ Sync Razorpay</span>
                         </button>
                     ` : ''}
 
                     ${canRefund ? `
-                        <button type="button" class="btn-danger-action btn-sm issue-refund-btn" data-id="${ord.id}" style="background: rgba(229, 57, 53, 0.2); border: 1px solid #E53935; color: #FFCDD2;">
+                        <button type="button" class="btn-danger-action btn-sm issue-refund-btn" data-id="${safeDocId}" style="background: rgba(229, 57, 53, 0.2); border: 1px solid #E53935; color: #FFCDD2;">
                             <span>💸 Issue Refund ${stats.isPartiallyRefunded ? `(₹${stats.remainingRefundableInr.toLocaleString('en-IN')} Left)` : ''}</span>
                         </button>
                     ` : ''}
@@ -1882,36 +1925,37 @@ function renderConsultationsList() {
 
     el.consultationsEmptyState.style.display = 'none';
     el.consultationsList.innerHTML = filtered.map(apt => {
-        const aptId = apt.id;
-        const status = apt.status || 'CONFIRMED';
+        const aptId = escapeHtml(apt.id);
+        const status = (apt.status || 'CONFIRMED').toUpperCase();
         const dateStr = apt.bookedAt ? new Date(apt.bookedAt).toLocaleDateString('en-IN', { dateStyle: 'medium' }) : 'Recent';
-        const statusClass = status.toLowerCase();
+        const statusClass = status.toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        const safeTel = escapeHtml(String(apt.clientPhone || '').replace(/[^0-9+]/g, ''));
 
         return `
             <div class="consultation-card" data-apt-id="${aptId}">
                 <div class="consultation-card-header">
-                    <h4 class="client-name">${apt.clientName || 'Bespoke Client'}</h4>
-                    <span class="status-badge ${statusClass}">${status}</span>
+                    <h4 class="client-name">${escapeHtml(apt.clientName || 'Bespoke Client')}</h4>
+                    <span class="status-badge ${statusClass}">${escapeHtml(status)}</span>
                 </div>
 
                 <div class="consultation-detail-row">
                     <span class="consultation-detail-label">Client Phone</span>
-                    <span class="consultation-detail-value"><a href="tel:${apt.clientPhone || ''}">📞 ${apt.clientPhone || 'No Phone'}</a></span>
+                    <span class="consultation-detail-value"><a href="tel:${safeTel}">📞 ${escapeHtml(apt.clientPhone || 'No Phone')}</a></span>
                 </div>
 
                 <div class="consultation-detail-row">
                     <span class="consultation-detail-label">Preferred Appointment Date</span>
-                    <span class="consultation-detail-value" style="color: var(--gold); font-weight: 600;">📅 ${apt.preferredDate || 'Not specified'}</span>
+                    <span class="consultation-detail-value" style="color: var(--gold); font-weight: 600;">📅 ${escapeHtml(apt.preferredDate || 'Not specified')}</span>
                 </div>
 
                 <div class="consultation-detail-row">
                     <span class="consultation-detail-label">Preferred Weave / Silhouette</span>
-                    <span class="consultation-detail-value">${apt.preferredWeave || 'General Haute Couture Consultation'}</span>
+                    <span class="consultation-detail-value">${escapeHtml(apt.preferredWeave || 'General Haute Couture Consultation')}</span>
                 </div>
 
                 <div class="consultation-detail-row">
                     <span class="consultation-detail-label">Booked On</span>
-                    <span class="consultation-detail-value" style="font-size: 11px; color: var(--text-muted);">${dateStr}</span>
+                    <span class="consultation-detail-value" style="font-size: 11px; color: var(--text-muted);">${escapeHtml(dateStr)}</span>
                 </div>
 
                 <div class="consultation-actions">
@@ -2161,23 +2205,27 @@ function renderRazorpayPayments() {
             methodDisplay = `Wallet • ${p.wallet || 'Wallet'}`;
         }
 
-        const statusClass = (p.status || 'pending').toLowerCase();
+        const statusClass = (p.status || 'pending').toLowerCase().replace(/[^a-z0-9_-]/g, '');
         const amountFormatted = Number(p.amountInr || 0).toLocaleString('en-IN');
         const feesFormatted = Number(p.feeInr || 0) + Number(p.taxInr || 0);
 
         const isAuthorized = (p.status || '').toLowerCase() === 'authorized';
         const isCaptured = (p.status || '').toLowerCase() === 'captured';
+        const safePayId = escapeHtml(p.id);
+        const safeLinkedOrder = escapeHtml(p.order_id || p.notes?.orderId || 'Direct / Payment Link');
+        const safeLinkedOrderAttr = escapeHtml(p.order_id || p.notes?.orderId || '');
+        const safeContactTel = escapeHtml(String(p.contact || '').replace(/[^0-9+]/g, ''));
 
         return `
-            <div class="rzp-card" data-payment-id="${p.id}">
+            <div class="rzp-card" data-payment-id="${safePayId}">
                 <div class="rzp-card-header">
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <span style="font-family: monospace; font-weight: 700; color: var(--gold); font-size: 14px;">${p.id}</span>
-                        <button type="button" class="rzp-copy-btn copy-id-btn" data-val="${p.id}">Copy ID</button>
-                        <span style="font-size: 12px; color: var(--text-muted);">${dateStr}</span>
+                        <span style="font-family: monospace; font-weight: 700; color: var(--gold); font-size: 14px;">${safePayId}</span>
+                        <button type="button" class="rzp-copy-btn copy-id-btn" data-val="${safePayId}">Copy ID</button>
+                        <span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(dateStr)}</span>
                     </div>
                     <div style="display: flex; gap: 8px; align-items: center;">
-                        <span class="status-badge ${statusClass}">${(p.status || '').toUpperCase()}</span>
+                        <span class="status-badge ${statusClass}">${escapeHtml((p.status || '').toUpperCase())}</span>
                     </div>
                 </div>
 
@@ -2190,32 +2238,32 @@ function renderRazorpayPayments() {
 
                     <div class="order-info-column">
                         <span class="order-info-label">Payment Method</span>
-                        <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">${methodDisplay}</span>
-                        ${p.rrn ? `<span style="font-size: 11px; color: var(--text-muted); font-family: monospace;">RRN: ${p.rrn}</span>` : ''}
+                        <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">${escapeHtml(methodDisplay)}</span>
+                        ${p.rrn ? `<span style="font-size: 11px; color: var(--text-muted); font-family: monospace;">RRN: ${escapeHtml(p.rrn)}</span>` : ''}
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Customer / Contact</span>
-                        <span style="font-size: 13px; color: var(--text-primary);">${p.email || p.contact || 'Guest'}</span>
-                        ${p.contact ? `<span style="font-size: 11px; color: var(--text-muted);"><a href="tel:${p.contact}" style="color: var(--gold); text-decoration: none;">📞 ${p.contact}</a></span>` : ''}
+                        <span style="font-size: 13px; color: var(--text-primary);">${escapeHtml(p.email || p.contact || 'Guest')}</span>
+                        ${p.contact ? `<span style="font-size: 11px; color: var(--text-muted);"><a href="tel:${safeContactTel}" style="color: var(--gold); text-decoration: none;">📞 ${escapeHtml(p.contact)}</a></span>` : ''}
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Linked Order ID</span>
-                        <span style="font-size: 12px; font-family: monospace; color: var(--text-primary);">${p.order_id || p.notes?.orderId || 'Direct / Payment Link'}</span>
-                        ${p.error_description ? `<span style="font-size: 11px; color: #EF5350;">Reason: ${p.error_description}</span>` : ''}
+                        <span style="font-size: 12px; font-family: monospace; color: var(--text-primary);">${safeLinkedOrder}</span>
+                        ${p.error_description ? `<span style="font-size: 11px; color: #EF5350;">Reason: ${escapeHtml(p.error_description)}</span>` : ''}
                     </div>
                 </div>
 
                 ${(isAuthorized || isCaptured) ? `
                     <div class="rzp-card-actions">
                         ${isAuthorized ? `
-                            <button type="button" class="btn-primary-action btn-sm capture-payment-btn" data-id="${p.id}" data-amount="${p.amountInr}">
+                            <button type="button" class="btn-primary-action btn-sm capture-payment-btn" data-id="${safePayId}" data-amount="${Number(p.amountInr || 0)}">
                                 <span>⚡ Capture Payment (₹${amountFormatted})</span>
                             </button>
                         ` : ''}
                         ${isCaptured ? `
-                            <button type="button" class="btn-danger-action btn-sm rzp-refund-btn" data-payment-id="${p.id}" data-order-id="${p.order_id || p.notes?.orderId || ''}" style="background: rgba(229, 57, 53, 0.2); border: 1px solid #E53935; color: #FFCDD2;">
+                            <button type="button" class="btn-danger-action btn-sm rzp-refund-btn" data-payment-id="${safePayId}" data-order-id="${safeLinkedOrderAttr}" style="background: rgba(229, 57, 53, 0.2); border: 1px solid #E53935; color: #FFCDD2;">
                                 <span>💸 Issue Refund</span>
                             </button>
                         ` : ''}
@@ -2303,16 +2351,18 @@ function renderRazorpaySettlements() {
         const amountFormatted = Number(s.amountInr || 0).toLocaleString('en-IN');
         const feesFormatted = Number(s.feesInr || 0).toLocaleString('en-IN');
         const taxFormatted = Number(s.taxInr || 0).toLocaleString('en-IN');
-        const statusClass = (s.status || 'processed').toLowerCase();
+        const statusClass = (s.status || 'processed').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        const safeSettleId = escapeHtml(s.id);
+        const safeUtr = escapeHtml(s.utr || '');
 
         return `
-            <div class="rzp-card" data-settlement-id="${s.id}">
+            <div class="rzp-card" data-settlement-id="${safeSettleId}">
                 <div class="rzp-card-header">
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <span style="font-family: monospace; font-weight: 700; color: var(--gold); font-size: 14px;">${s.id}</span>
-                        <span style="font-size: 12px; color: var(--text-muted);">${dateStr}</span>
+                        <span style="font-family: monospace; font-weight: 700; color: var(--gold); font-size: 14px;">${safeSettleId}</span>
+                        <span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(dateStr)}</span>
                     </div>
-                    <span class="status-badge ${statusClass}">${(s.status || 'PROCESSED').toUpperCase()}</span>
+                    <span class="status-badge ${statusClass}">${escapeHtml((s.status || 'PROCESSED').toUpperCase())}</span>
                 </div>
 
                 <div class="rzp-card-grid">
@@ -2331,8 +2381,8 @@ function renderRazorpaySettlements() {
                     <div class="order-info-column">
                         <span class="order-info-label">Bank UTR Number</span>
                         <div style="display: flex; align-items: center; gap: 6px; margin-top: 2px;">
-                            <span style="font-family: monospace; font-size: 13px; font-weight: 600; color: var(--text-primary);">${s.utr || 'Pending Settlement'}</span>
-                            ${s.utr ? `<button type="button" class="rzp-copy-btn copy-utr-btn" data-utr="${s.utr}">Copy UTR</button>` : ''}
+                            <span style="font-family: monospace; font-size: 13px; font-weight: 600; color: var(--text-primary);">${safeUtr || 'Pending Settlement'}</span>
+                            ${safeUtr ? `<button type="button" class="rzp-copy-btn copy-utr-btn" data-utr="${safeUtr}">Copy UTR</button>` : ''}
                         </div>
                     </div>
                 </div>
@@ -2370,36 +2420,37 @@ function renderRazorpayRefunds() {
             : 'Recent';
 
         const amountFormatted = Number(r.amountInr || 0).toLocaleString('en-IN');
-        const statusClass = (r.status || 'processed').toLowerCase();
+        const statusClass = (r.status || 'processed').toLowerCase().replace(/[^a-z0-9_-]/g, '');
         const reason = r.notes?.reason || (r.notes && Object.values(r.notes).join(', ')) || 'Admin Initiated';
+        const safeRefundId = escapeHtml(r.id);
 
         return `
-            <div class="rzp-card" data-refund-id="${r.id}">
+            <div class="rzp-card" data-refund-id="${safeRefundId}">
                 <div class="rzp-card-header">
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <span style="font-family: monospace; font-weight: 700; color: #EF5350; font-size: 14px;">${r.id}</span>
-                        <button type="button" class="rzp-copy-btn copy-rfnd-btn" data-val="${r.id}">Copy ID</button>
-                        <span style="font-size: 12px; color: var(--text-muted);">${dateStr}</span>
+                        <span style="font-family: monospace; font-weight: 700; color: #EF5350; font-size: 14px;">${safeRefundId}</span>
+                        <button type="button" class="rzp-copy-btn copy-rfnd-btn" data-val="${safeRefundId}">Copy ID</button>
+                        <span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(dateStr)}</span>
                     </div>
-                    <span class="status-badge ${statusClass}">${(r.status || 'PROCESSED').toUpperCase()}</span>
+                    <span class="status-badge ${statusClass}">${escapeHtml((r.status || 'PROCESSED').toUpperCase())}</span>
                 </div>
 
                 <div class="rzp-card-grid">
                     <div class="order-info-column">
                         <span class="order-info-label">Refund Amount</span>
                         <span style="font-size: 18px; font-weight: 700; color: #EF5350;">₹${amountFormatted}</span>
-                        ${r.speed_processed ? `<span style="font-size: 11px; color: var(--text-muted);">Speed: ${r.speed_processed}</span>` : ''}
+                        ${r.speed_processed ? `<span style="font-size: 11px; color: var(--text-muted);">Speed: ${escapeHtml(r.speed_processed)}</span>` : ''}
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Associated Payment</span>
-                        <span style="font-size: 13px; font-family: monospace; color: var(--gold);">${r.payment_id}</span>
-                        ${r.rrn ? `<span style="font-size: 11px; color: var(--text-muted); font-family: monospace;">Bank ARN/RRN: ${r.rrn}</span>` : ''}
+                        <span style="font-size: 13px; font-family: monospace; color: var(--gold);">${escapeHtml(r.payment_id)}</span>
+                        ${r.rrn ? `<span style="font-size: 11px; color: var(--text-muted); font-family: monospace;">Bank ARN/RRN: ${escapeHtml(r.rrn)}</span>` : ''}
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Reason / Notes</span>
-                        <span style="font-size: 13px; color: var(--text-primary);">${reason}</span>
+                        <span style="font-size: 13px; color: var(--text-primary);">${escapeHtml(reason)}</span>
                     </div>
                 </div>
             </div>
@@ -2448,15 +2499,18 @@ function renderRazorpayLinks() {
 
         const canCancel = (status === 'created' || status === 'partially_paid');
         const whatsappMsg = encodeURIComponent(`Namaste ${cust.name || 'Client'}, here is your bespoke payment link from Artpoure: ${l.short_url} for ₹${amountFormatted}.`);
+        const safeLinkId = escapeHtml(l.id);
+        const safeShortUrl = safeUrl(l.short_url || '');
+        const safeCustTel = escapeHtml(String(cust.contact || '').replace(/[^0-9+]/g, ''));
 
         return `
-            <div class="rzp-card" data-link-id="${l.id}">
+            <div class="rzp-card" data-link-id="${safeLinkId}">
                 <div class="rzp-card-header">
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <span style="font-family: monospace; font-weight: 700; color: var(--gold); font-size: 14px;">${l.id}</span>
-                        <span style="font-size: 12px; color: var(--text-muted);">${dateStr}</span>
+                        <span style="font-family: monospace; font-weight: 700; color: var(--gold); font-size: 14px;">${safeLinkId}</span>
+                        <span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(dateStr)}</span>
                     </div>
-                    <span class="status-badge ${statusClass}">${(l.status || '').toUpperCase()}</span>
+                    <span class="status-badge ${statusClass}">${escapeHtml((l.status || '').toUpperCase())}</span>
                 </div>
 
                 <div class="rzp-card-grid">
@@ -2468,20 +2522,20 @@ function renderRazorpayLinks() {
 
                     <div class="order-info-column">
                         <span class="order-info-label">Customer</span>
-                        <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">${cust.name || 'Guest Client'}</span>
-                        ${cust.contact ? `<span style="font-size: 11px; color: var(--text-muted);"><a href="tel:${cust.contact}" style="color: var(--gold); text-decoration: none;">📞 ${cust.contact}</a></span>` : ''}
+                        <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">${escapeHtml(cust.name || 'Guest Client')}</span>
+                        ${cust.contact ? `<span style="font-size: 11px; color: var(--text-muted);"><a href="tel:${safeCustTel}" style="color: var(--gold); text-decoration: none;">📞 ${escapeHtml(cust.contact)}</a></span>` : ''}
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Purpose / Description</span>
-                        <span style="font-size: 13px; color: var(--text-primary);">${l.description || 'Bespoke Order'}</span>
+                        <span style="font-size: 13px; color: var(--text-primary);">${escapeHtml(l.description || 'Bespoke Order')}</span>
                         ${l.expire_by ? `<span style="font-size: 11px; color: var(--text-muted);">Expires: ${new Date(l.expire_by * 1000).toLocaleDateString('en-IN')}</span>` : ''}
                     </div>
                 </div>
 
                 <div class="rzp-card-actions">
-                    <input type="text" readonly value="${l.short_url || ''}" style="background: var(--bg-deep); border: 1px solid var(--border-subtle); color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; flex: 1; min-width: 160px; font-family: monospace;">
-                    <button type="button" class="btn-secondary-action btn-sm copy-link-url-btn" data-url="${l.short_url}">
+                    <input type="text" readonly value="${safeShortUrl}" style="background: var(--bg-deep); border: 1px solid var(--border-subtle); color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; flex: 1; min-width: 160px; font-family: monospace;">
+                    <button type="button" class="btn-secondary-action btn-sm copy-link-url-btn" data-url="${safeShortUrl}">
                         <span>Copy Link</span>
                     </button>
                     ${rawPhone ? `
@@ -2490,7 +2544,7 @@ function renderRazorpayLinks() {
                         </a>
                     ` : ''}
                     ${canCancel ? `
-                        <button type="button" class="btn-card-action danger btn-sm cancel-link-btn" data-id="${l.id}">
+                        <button type="button" class="btn-card-action danger btn-sm cancel-link-btn" data-id="${safeLinkId}">
                             <span>Cancel Link</span>
                         </button>
                     ` : ''}
@@ -2742,14 +2796,15 @@ function renderWaitlistList() {
 
     if (el.waitlistEmptyState) el.waitlistEmptyState.style.display = 'none';
     el.waitlistList.innerHTML = filtered.map(item => {
-        const itemId = item.id;
+        const itemId = escapeHtml(item.id);
         const isNotified = item.notified === true;
-        const category = (item.category || 'GENERAL').replace('-', ' ').toUpperCase();
-        const contact = item.contact || 'No contact provided';
-        const rawDigits = contact.replace(/\D/g, '');
+        const category = escapeHtml((item.category || 'GENERAL').replace('-', ' ').toUpperCase());
+        const rawContact = item.contact || 'No contact provided';
+        const safeContact = escapeHtml(rawContact);
+        const rawDigits = rawContact.replace(/\D/g, '');
         const isPhone = rawDigits.length >= 10;
         const phone10 = rawDigits.slice(-10);
-        const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+        const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawContact);
 
         let createdDateStr = 'Recent';
         if (item.createdAt) {
@@ -2783,7 +2838,7 @@ function renderWaitlistList() {
         } else if (isEmail) {
             const subject = encodeURIComponent(`Artpoure Atelier: Priority Alert for ${item.category || ''}`);
             const body = encodeURIComponent(`Namaste,\n\nThe ${item.category || ''} collection you requested priority notification for has just been released at Artpoure Atelier.\n\nExplore our latest weaves: https://artpoure.in\n\nWarm regards,\nArtpoure Atelier Concierge`);
-            const mailUrl = `mailto:${contact}?subject=${subject}&body=${body}`;
+            const mailUrl = `mailto:${safeContact}?subject=${subject}&body=${body}`;
             outreachBtnHtml = `<a href="${mailUrl}" class="btn-card-action btn-outreach-email">✉ Email</a>`;
         }
 
@@ -2799,19 +2854,19 @@ function renderWaitlistList() {
                 <div class="waitlist-detail-row">
                     <span class="waitlist-detail-label">Client Contact</span>
                     <span class="waitlist-detail-value" style="font-weight: 600; color: var(--gold);">
-                        ${isPhone ? `<a href="tel:${phone10}">📞 ${contact}</a>` : (isEmail ? `<a href="mailto:${contact}">✉ ${contact}</a>` : contact)}
+                        ${isPhone ? `<a href="tel:${phone10}">📞 ${safeContact}</a>` : (isEmail ? `<a href="mailto:${safeContact}">✉ ${safeContact}</a>` : safeContact)}
                     </span>
                 </div>
 
                 <div class="waitlist-detail-row">
                     <span class="waitlist-detail-label">Requested On</span>
-                    <span class="waitlist-detail-value" style="font-size: 11px; color: var(--text-muted);">${createdDateStr}</span>
+                    <span class="waitlist-detail-value" style="font-size: 11px; color: var(--text-muted);">${escapeHtml(createdDateStr)}</span>
                 </div>
 
                 ${item.userId ? `
                 <div class="waitlist-detail-row">
                     <span class="waitlist-detail-label">User ID</span>
-                    <span class="waitlist-detail-value" style="font-size: 11px; font-family: monospace; color: var(--text-muted);">${item.userId}</span>
+                    <span class="waitlist-detail-value" style="font-size: 11px; font-family: monospace; color: var(--text-muted);">${escapeHtml(item.userId)}</span>
                 </div>
                 ` : ''}
 
@@ -2820,7 +2875,7 @@ function renderWaitlistList() {
                     <button class="btn-card-action toggle-waitlist-btn" data-id="${itemId}" data-notified="${isNotified}">
                         ${toggleText}
                     </button>
-                    <button class="btn-card-action danger delete-waitlist-btn" data-id="${itemId}" data-contact="${contact}">
+                    <button class="btn-card-action danger delete-waitlist-btn" data-id="${itemId}" data-contact="${safeContact}">
                         🗑 Delete
                     </button>
                 </div>

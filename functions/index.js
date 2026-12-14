@@ -87,6 +87,47 @@ function generateCollisionFreeOrderId() {
 }
 
 /**
+ * Constant-time hex string comparison to prevent timing side-channel attacks
+ * on Razorpay HMAC-SHA256 signatures.
+ */
+function safeCompareHex(a, b) {
+    if (typeof a !== "string" || typeof b !== "string") return false;
+    const bufA = Buffer.from(a.trim().toLowerCase(), "utf8");
+    const bufB = Buffer.from(b.trim().toLowerCase(), "utf8");
+    if (bufA.length === 0 || bufA.length !== bufB.length) return false;
+    return crypto.timingSafeEqual(bufA, bufB);
+}
+
+/**
+ * Sanitizes free-form text input by stripping ASCII control characters and bounding length.
+ */
+function sanitizeText(val, maxLen = 120, fallback = "") {
+    if (val === null || val === undefined) return fallback;
+    const clean = String(val).replace(/[\u0000-\u001F\u007F]/g, " ").trim();
+    if (!clean) return fallback;
+    return clean.slice(0, maxLen);
+}
+
+/**
+ * Normalizes and length-bounds customer shipping address payloads before writing to Firestore.
+ */
+function sanitizeShippingAddress(addr) {
+    const src = (addr && typeof addr === "object") ? addr : {};
+    const rawPhone = String(src.receiverPhone || "").replace(/[^0-9+]/g, "").slice(0, 15);
+    const rawPin = String(src.pinCode || "").replace(/[^0-9]/g, "").slice(0, 10);
+    return {
+        receiverName: sanitizeText(src.receiverName, 80, "Customer"),
+        receiverPhone: rawPhone,
+        houseFlat: sanitizeText(src.houseFlat, 80, ""),
+        floor: sanitizeText(src.floor, 40, ""),
+        street: sanitizeText(src.street, 120, ""),
+        area: sanitizeText(src.area, 80, ""),
+        city: sanitizeText(src.city, 60, ""),
+        pinCode: rawPin
+    };
+}
+
+/**
  * Helper to release reservations acquired during order creation if the transaction fails midway.
  */
 async function rollbackAcquiredReservations(acquiredList, userId) {
@@ -540,7 +581,7 @@ function getRazorpayClient() {
 // 1. CALLABLE: createRazorpayOrder
 // ─────────────────────────────────────────────────────────────────────────────
 exports.createRazorpayOrder = onCall(
-    { secrets: [razorpayKeySecret], cors: true },
+    { secrets: [razorpayKeySecret], cors: true, maxInstances: 20 },
     async (request) => {
         // Enforce user authentication
         if (!request.auth) {
@@ -552,11 +593,11 @@ exports.createRazorpayOrder = onCall(
 
         const data = request.data || {};
         const clientItems = data.items || [];
-        const shippingAddress = data.shippingAddress || {};
-        const promoCode = (data.promoCode || "").trim().toUpperCase();
+        const shippingAddress = sanitizeShippingAddress(data.shippingAddress);
+        const promoCode = sanitizeText(data.promoCode, 32, "").toUpperCase();
 
-        if (!Array.isArray(clientItems) || clientItems.length === 0) {
-            throw new HttpsError("invalid-argument", "Cart is empty. Please select an artisanal weave.");
+        if (!Array.isArray(clientItems) || clientItems.length === 0 || clientItems.length > 25) {
+            throw new HttpsError("invalid-argument", "Cart must contain between 1 and 25 items.");
         }
 
         const uid = request.auth.uid;
@@ -636,8 +677,11 @@ exports.createRazorpayOrder = onCall(
             const verified = [];
 
             for (const item of clientItems) {
-                const pid = item.productId || item.id;
-                const qty = Math.max(1, Math.min(10, Number(item.quantity || 1)));
+                const pid = item && (item.productId || item.id);
+                if (typeof pid !== "string" || !pid.trim() || pid.length > 128) {
+                    throw new HttpsError("invalid-argument", "Invalid product identifier in cart.");
+                }
+                const qty = Math.max(1, Math.min(10, Math.floor(Number(item.quantity || 1)) || 1));
                 const prodEntry = productMap.get(pid);
 
                 if (!prodEntry || !prodEntry.data || Number(prodEntry.data.priceInr || prodEntry.data.price || 0) <= 0) {
@@ -886,16 +930,7 @@ exports.createRazorpayOrder = onCall(
             razorpayOrderId: rzpOrder.id,
             items: verifiedItems,
             pricing: pricing,
-            shippingAddress: {
-                receiverName: shippingAddress.receiverName || "Customer",
-                receiverPhone: shippingAddress.receiverPhone || "",
-                houseFlat: shippingAddress.houseFlat || "",
-                floor: shippingAddress.floor || "",
-                street: shippingAddress.street || "",
-                area: shippingAddress.area || "",
-                city: shippingAddress.city || "",
-                pinCode: shippingAddress.pinCode || ""
-            },
+            shippingAddress: shippingAddress,
             status: "PENDING",
             paymentStatus: isPartialCod ? "PENDING_ADVANCE" : "PENDING",
             paymentMethod: isPartialCod ? "PARTIAL_COD" : "RAZORPAY",
@@ -926,7 +961,7 @@ exports.createRazorpayOrder = onCall(
 // 2. CALLABLE: verifyRazorpayPayment
 // ─────────────────────────────────────────────────────────────────────────────
 exports.verifyRazorpayPayment = onCall(
-    { secrets: [razorpayKeySecret], cors: true },
+    { secrets: [razorpayKeySecret], cors: true, maxInstances: 20 },
     async (request) => {
         const data = request.data || {};
         const {
@@ -955,8 +990,8 @@ exports.verifyRazorpayPayment = onCall(
             .update(payload)
             .digest("hex");
 
-        if (expectedSignature !== razorpaySignature) {
-            console.error("Signature mismatch:", { expectedSignature, razorpaySignature });
+        if (!safeCompareHex(expectedSignature, razorpaySignature)) {
+            console.error("Signature mismatch for order:", firestoreOrderId);
             throw new HttpsError(
                 "permission-denied",
                 "Payment signature verification failed. Potential tampering detected."
@@ -1020,18 +1055,25 @@ exports.verifyRazorpayPayment = onCall(
 // 3. CALLABLE: createCodOrder
 // ─────────────────────────────────────────────────────────────────────────────
 exports.createCodOrder = onCall(
-    { cors: true },
+    { cors: true, maxInstances: 20 },
     async (request) => {
-        const data = request.data || {};
-        const clientItems = data.items || [];
-        const shippingAddress = data.shippingAddress || {};
-        const promoCode = (data.promoCode || "").trim().toUpperCase();
-
-        if (!Array.isArray(clientItems) || clientItems.length === 0) {
-            throw new HttpsError("invalid-argument", "Cart is empty. Please select an artisanal weave.");
+        if (!request.auth) {
+            throw new HttpsError(
+                "unauthenticated",
+                "User must be securely signed in to create an order."
+            );
         }
 
-        const uid = request.auth ? request.auth.uid : null;
+        const data = request.data || {};
+        const clientItems = data.items || [];
+        const shippingAddress = sanitizeShippingAddress(data.shippingAddress);
+        const promoCode = sanitizeText(data.promoCode, 32, "").toUpperCase();
+
+        if (!Array.isArray(clientItems) || clientItems.length === 0 || clientItems.length > 25) {
+            throw new HttpsError("invalid-argument", "Cart must contain between 1 and 25 items.");
+        }
+
+        const uid = request.auth.uid;
 
         // One-time use guard for FIRST10 promo code per user (requires zero composite indexes)
         if (promoCode === "FIRST10" && uid) {
@@ -1059,8 +1101,11 @@ exports.createCodOrder = onCall(
         const verifiedItems = [];
 
         for (const item of clientItems) {
-            const pid = item.productId || item.id;
-            const qty = Math.max(1, Math.min(10, Number(item.quantity || 1)));
+            const pid = item && (item.productId || item.id);
+            if (typeof pid !== "string" || !pid.trim() || pid.length > 128) {
+                throw new HttpsError("invalid-argument", "Invalid product identifier in cart.");
+            }
+            const qty = Math.max(1, Math.min(10, Math.floor(Number(item.quantity || 1)) || 1));
             const product = await getAuthoritativeProduct(pid);
 
             if (!product || product.priceInr <= 0) {
@@ -1257,7 +1302,7 @@ exports.createCodOrder = onCall(
 // 4. HTTP WEBHOOK: razorpayWebhook
 // ─────────────────────────────────────────────────────────────────────────────
 exports.razorpayWebhook = onRequest(
-    { secrets: [razorpayWebhookSecret] },
+    { secrets: [razorpayWebhookSecret], maxInstances: 20 },
     async (req, res) => {
         if (req.method !== "POST") {
             return res.status(405).send("Method Not Allowed");
@@ -1277,7 +1322,7 @@ exports.razorpayWebhook = onRequest(
             .update(rawBody)
             .digest("hex");
 
-        if (signature !== expectedSignature) {
+        if (!safeCompareHex(signature, expectedSignature)) {
             console.error("Webhook signature verification failed");
             return res.status(400).send("Invalid webhook signature.");
         }
@@ -1433,7 +1478,7 @@ exports.razorpayWebhook = onRequest(
 // 5. CALLABLE: releaseOrderReservation
 // ─────────────────────────────────────────────────────────────────────────────
 exports.releaseOrderReservation = onCall(
-    { cors: true },
+    { cors: true, maxInstances: 20 },
     async (request) => {
         if (!request.auth) {
             throw new HttpsError("unauthenticated", "Must be securely signed in to release order reservation.");
@@ -1488,7 +1533,7 @@ exports.releaseOrderReservation = onCall(
 // 6. CALLABLE: issueOrderRefund (Admin-Only Razorpay Refund: Full or Partial + Restock)
 // ─────────────────────────────────────────────────────────────────────────────
 exports.issueOrderRefund = onCall(
-    { secrets: [razorpayKeySecret], cors: true },
+    { secrets: [razorpayKeySecret], cors: true, maxInstances: 20 },
     async (request) => {
         // Strict Admin Auth Check
         if (
@@ -1502,7 +1547,7 @@ exports.issueOrderRefund = onCall(
 
         const data = request.data || {};
         const orderId = data.orderId;
-        const reason = (data.reason || "Admin initiated refund").toString().trim();
+        const reason = sanitizeText(data.reason, 200, "Admin initiated refund");
         const restockInventory = Boolean(data.restockInventory);
         const rawRefundAmountInr = data.refundAmountInr;
 
@@ -1714,7 +1759,7 @@ exports.issueOrderRefund = onCall(
 // 7. CALLABLE: razorpayAdmin (Unified Admin-Only Razorpay Control Hub)
 // ─────────────────────────────────────────────────────────────────────────────
 exports.razorpayAdmin = onCall(
-    { secrets: [razorpayKeySecret], cors: true },
+    { secrets: [razorpayKeySecret], cors: true, maxInstances: 20 },
     async (request) => {
         // Strict Admin Gate
         if (
@@ -2012,7 +2057,7 @@ exports.razorpayAdmin = onCall(
 // 4. REST API Endpoints: /api/payments/...
 // ─────────────────────────────────────────────────────────────────────────────
 exports.api = onRequest(
-    { secrets: [razorpayKeySecret, razorpayWebhookSecret], cors: true },
+    { secrets: [razorpayKeySecret, razorpayWebhookSecret], cors: true, maxInstances: 20 },
     async (req, res) => {
         const path = req.path || "";
 
@@ -2020,16 +2065,22 @@ exports.api = onRequest(
         if (path === "/api/payments/create-order" || path === "/create-order") {
             if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
             try {
-                const { items, shippingAddress, promoCode, paymentMode } = req.body;
-                if (!Array.isArray(items) || items.length === 0) {
-                    return res.status(400).json({ error: "Cart items are required" });
+                const { items, shippingAddress, promoCode, paymentMode } = req.body || {};
+                if (!Array.isArray(items) || items.length === 0 || items.length > 25) {
+                    return res.status(400).json({ error: "Cart must contain between 1 and 25 items" });
                 }
+
+                const cleanShippingAddress = sanitizeShippingAddress(shippingAddress);
+                const cleanPromoCode = sanitizeText(promoCode, 32, "").toUpperCase();
 
                 let subtotal = 0;
                 const verifiedItems = [];
                 for (const item of items) {
-                    const pid = item.productId || item.id;
-                    const qty = Math.max(1, Math.min(10, Number(item.quantity || 1)));
+                    const pid = item && (item.productId || item.id);
+                    if (typeof pid !== "string" || !pid.trim() || pid.length > 128) {
+                        return res.status(400).json({ error: "Invalid product identifier" });
+                    }
+                    const qty = Math.max(1, Math.min(10, Math.floor(Number(item.quantity || 1)) || 1));
                     const product = await getAuthoritativeProduct(pid);
                     if (!product) return res.status(404).json({ error: `Product ${pid} not found` });
                     const itemTotal = product.priceInr * qty;
@@ -2043,7 +2094,7 @@ exports.api = onRequest(
                     });
                 }
 
-                const pricing = calculateOrderPricing(subtotal, promoCode);
+                const pricing = calculateOrderPricing(subtotal, cleanPromoCode);
                 const mode = paymentMode === "PARTIAL_COD" ? "PARTIAL_COD" : "FULL_ONLINE";
                 const isPartialCod = mode === "PARTIAL_COD";
                 const chargeAmountInPaise = isPartialCod ? (pricing.codAdvanceInr * 100) : pricing.amountInPaise;
@@ -2065,7 +2116,7 @@ exports.api = onRequest(
                     razorpayOrderId: rzpOrder.id,
                     items: verifiedItems,
                     pricing: pricing,
-                    shippingAddress: shippingAddress || {},
+                    shippingAddress: cleanShippingAddress,
                     status: "PENDING",
                     paymentStatus: isPartialCod ? "PENDING_ADVANCE" : "PENDING",
                     paymentMethod: isPartialCod ? "PARTIAL_COD" : "RAZORPAY",
@@ -2097,7 +2148,10 @@ exports.api = onRequest(
         if (path === "/api/payments/verify" || path === "/verify") {
             if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
             try {
-                const { razorpay_order_id, razorpay_payment_id, razorpay_signature, firestoreOrderId } = req.body;
+                const { razorpay_order_id, razorpay_payment_id, razorpay_signature, firestoreOrderId } = req.body || {};
+                if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+                    return res.status(400).json({ error: "Missing required payment verification parameters" });
+                }
                 const keySecret = razorpayKeySecret.value() || process.env.RAZORPAY_KEY_SECRET;
                 const payload = `${razorpay_order_id}|${razorpay_payment_id}`;
                 const expectedSignature = crypto
@@ -2105,7 +2159,7 @@ exports.api = onRequest(
                     .update(payload)
                     .digest("hex");
 
-                if (expectedSignature !== razorpay_signature) {
+                if (!safeCompareHex(expectedSignature, razorpay_signature)) {
                     return res.status(400).json({ error: "Invalid payment signature" });
                 }
 
@@ -2144,7 +2198,7 @@ exports.api = onRequest(
  * Provides aggregated user counts and real-time active viewers.
  */
 exports.getAdminFirebaseStats = onCall(
-    { cors: true },
+    { cors: true, maxInstances: 20 },
     async (request) => {
         // Strict Admin Auth Check (identical to issueOrderRefund / razorpayAdmin)
         if (
