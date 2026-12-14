@@ -2254,7 +2254,7 @@ body.artclusive-mode .brand-title {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.72);
-    z-index: 220;
+    z-index: 2200;
     display: none;
     align-items: center;
     justify-content: center;
@@ -4673,6 +4673,481 @@ html.embedded-view .policy-container {
         letter-spacing: 4px;
     }
 }
+
+/* ==========================================================================
+   SELECT ON MAP ENTRY BUTTONS & INTERACTIVE MAP LOCATION PICKER
+   ========================================================================== */
+.checkout-address-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.checkout-addr-pill {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    border-radius: 16px;
+    padding: 5px 11px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.checkout-addr-pill:hover {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+}
+
+.checkout-map-pill {
+    border-color: var(--antique-gold);
+    color: var(--antique-gold);
+    background: rgba(212, 175, 55, 0.08);
+}
+
+[data-theme="dark"] .checkout-map-pill {
+    color: var(--accent-gold);
+    border-color: var(--accent-gold);
+}
+
+.checkout-map-pill:hover {
+    background: var(--accent-gold);
+    color: #141311;
+}
+
+.address-map-card {
+    background: var(--surface);
+    border: 1.4px solid var(--antique-gold);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.address-map-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(140, 109, 63, 0.16);
+    border-color: var(--accent-gold);
+}
+
+.map-icon-bubble {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(140, 109, 63, 0.14);
+    color: var(--antique-gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+[data-theme="dark"] .map-icon-bubble {
+    color: var(--accent-gold);
+    background: rgba(201, 169, 110, 0.16);
+}
+
+.address-bottom-map-btn {
+    width: 100%;
+    height: 46px;
+    margin-top: 4px;
+    background: transparent;
+    border: 1.3px solid var(--text-primary);
+    color: var(--text-primary);
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+}
+
+.address-bottom-map-btn:hover {
+    background: var(--text-primary);
+    color: var(--surface);
+}
+
+/* Full-screen Interactive Map Picker */
+.map-picker-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2600;
+    display: none;
+    background: var(--canvas-bg);
+    overflow: hidden;
+}
+
+.map-picker-overlay.open {
+    display: block;
+}
+
+.map-picker-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
+
+[data-theme="dark"] .map-picker-canvas .leaflet-tile-pane {
+    filter: brightness(0.88) contrast(1.04);
+}
+
+/* Precision Center Pin */
+.editorial-map-pin {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -100%);
+    z-index: 500;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.editorial-map-pin .pin-head {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #1A1A1A;
+    border: 2.5px solid #D4AF37;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.editorial-map-pin .pin-jewel {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #D4AF37;
+    border: 1.5px solid rgba(255, 255, 255, 0.85);
+}
+
+.editorial-map-pin .pin-needle {
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 13px solid #1A1A1A;
+    margin-top: -1px;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.editorial-map-pin .pin-shadow {
+    width: 14px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.32);
+    margin-top: 2px;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.editorial-map-pin.pin-moving .pin-head,
+.editorial-map-pin.pin-moving .pin-needle {
+    transform: translateY(-12px);
+}
+
+.editorial-map-pin.pin-moving .pin-shadow {
+    transform: scale(0.6);
+    opacity: 0.55;
+}
+
+/* Floating Search & Back Bar */
+.map-top-bar {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 32px);
+    max-width: 560px;
+    z-index: 600;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.map-search-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.map-back-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.15s ease;
+}
+
+.map-back-btn:hover {
+    transform: scale(1.05);
+    border-color: var(--accent-gold);
+}
+
+.map-search-box {
+    flex: 1;
+    height: 44px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 0 14px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.map-search-icon {
+    color: var(--text-secondary);
+    flex-shrink: 0;
+}
+
+.map-search-box input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    outline: none;
+    min-width: 0;
+}
+
+.map-search-clear {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 4px;
+}
+
+.map-search-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent-gold);
+    border-radius: 50%;
+    animation: mapSpin 0.7s linear infinite;
+}
+
+@keyframes mapSpin {
+    to { transform: rotate(360deg); }
+}
+
+.map-suggestions-dropdown {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    max-height: 260px;
+    overflow-y: auto;
+}
+
+.map-suggestion-item {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    transition: background 0.15s ease;
+}
+
+.map-suggestion-item:last-child {
+    border-bottom: none;
+}
+
+.map-suggestion-item:hover {
+    background: var(--surface-elevated);
+}
+
+.map-suggestion-pin {
+    color: var(--accent-gold);
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.map-suggestion-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.map-suggestion-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+    line-height: 1.35;
+}
+
+/* Bottom Dock & Confirmation Card */
+.map-bottom-dock {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 32px);
+    max-width: 560px;
+    z-index: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.map-current-loc-pill {
+    pointer-events: auto;
+    background: var(--surface);
+    border: 1px solid var(--accent-gold);
+    color: var(--text-primary);
+    border-radius: 22px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    cursor: pointer;
+    transition: transform 0.15s ease;
+}
+
+.map-current-loc-pill svg {
+    color: var(--antique-gold);
+}
+
+[data-theme="dark"] .map-current-loc-pill svg {
+    color: var(--accent-gold);
+}
+
+.map-current-loc-pill:hover {
+    transform: translateY(-1px);
+}
+
+.map-bottom-sheet {
+    pointer-events: auto;
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px 18px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.map-address-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.map-pin-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(212, 175, 55, 0.14);
+    color: var(--antique-gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+[data-theme="dark"] .map-pin-badge {
+    color: var(--accent-gold);
+}
+
+.map-address-text-col {
+    flex: 1;
+    min-width: 0;
+}
+
+.map-resolved-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.3;
+}
+
+.map-resolved-sub {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+    margin-top: 3px;
+}
+
+.map-distance-pill {
+    background: rgba(212, 175, 55, 0.12);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    color: var(--antique-gold);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 7px 11px;
+    border-radius: 8px;
+}
+
+[data-theme="dark"] .map-distance-pill {
+    color: var(--accent-gold);
+}
+
+.map-confirm-btn {
+    width: 100%;
+    height: 48px;
+    border: none;
+    border-radius: 24px;
+    background: #1A1A1A;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    cursor: pointer;
+    transition: opacity 0.2s ease, transform 0.15s ease;
+}
+
+[data-theme="dark"] .map-confirm-btn {
+    background: var(--accent-gold);
+    color: #141311;
+}
+
+.map-confirm-btn:hover:not(:disabled) {
+    opacity: 0.92;
+    transform: translateY(-1px);
+}
+
+.map-confirm-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 
 
 

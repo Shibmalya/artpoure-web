@@ -5,8 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ARTPOURE • Haute Ethnic Editorial</title>
     <meta name="description" content="Artpoure bespoke handwoven Banarasi, Kanjeevaram silk sarees & couture ethnic wear.">
-    <link rel="stylesheet" href="style.css?v=20261214c">
+    <link rel="stylesheet" href="style.css?v=20261214d">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>">
+    <!-- Leaflet Interactive Map SDK -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <!-- Razorpay Standard Checkout SDK -->
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </head>
@@ -474,8 +477,12 @@
                 <!-- Address Section -->
                 <div class="checkout-card">
                     <div class="checkout-card-header">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="color: var(--accent-gold);"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="color: var(--accent-gold); flex-shrink: 0;"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
                         <h2>SHIPPING ADDRESS</h2>
+                        <div class="checkout-address-actions">
+                            <button type="button" class="checkout-addr-pill" id="checkoutSavedAddrBtn">SAVED</button>
+                            <button type="button" class="checkout-addr-pill checkout-map-pill" id="checkoutSelectOnMapBtn">SELECT ON MAP</button>
+                        </div>
                     </div>
 
                     <div class="checkout-section-sub">RECEIVER DETAILS</div>
@@ -707,7 +714,23 @@
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
                 </div>
 
-                <!-- 2. Section Header: Saved Addresses -->
+                <!-- 2. Select on Map Action Card (1:1 with Android SavedAddressesSheet.kt) -->
+                <div class="address-map-card" id="selectOnMapBtn" role="button" tabindex="0">
+                    <div class="address-gps-left">
+                        <div class="map-icon-bubble">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                        </div>
+                        <div>
+                            <div class="gps-title-row">
+                                <span class="gps-title">SELECT ON MAP</span>
+                            </div>
+                            <div class="gps-sub">Pinpoint exact live location on interactive map</div>
+                        </div>
+                    </div>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--antique-gold);"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </div>
+
+                <!-- 3. Section Header: Saved Addresses -->
                 <div class="address-section-label">
                     <span>SAVED ADDRESSES</span>
                     <button class="add-address-pill-btn" id="toggleAddAddressBtn">+ ADD NEW</button>
@@ -755,6 +778,63 @@
                 <div class="saved-addresses-list" id="savedAddressesList">
                     <!-- Populated dynamically -->
                 </div>
+
+                <button type="button" class="address-bottom-map-btn" id="bottomSelectOnMapBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                    <span>+ SELECT ON MAP</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full-Screen Interactive Map Location Picker (1:1 with Android AddressMapPicker.kt) -->
+    <div class="map-picker-overlay" id="mapPickerOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Select Delivery Location on Map">
+        <div class="map-picker-canvas" id="leafletMapContainer"></div>
+
+        <!-- Precision Center Pin (Needle anchored mathematically at exact center) -->
+        <div class="editorial-map-pin" id="editorialMapPin" aria-hidden="true">
+            <div class="pin-head">
+                <div class="pin-jewel"></div>
+            </div>
+            <div class="pin-needle"></div>
+            <div class="pin-shadow"></div>
+        </div>
+
+        <!-- Top Floating Controls: Back Button + Search & Autocomplete Dropdown -->
+        <div class="map-top-bar">
+            <div class="map-search-row">
+                <button type="button" class="map-back-btn" id="closeMapPickerBtn" title="Back" aria-label="Close map picker">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <div class="map-search-box">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="map-search-icon"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" id="mapSearchInput" placeholder="Search an area, landmark, or address..." autocomplete="off">
+                    <span class="map-search-spinner" id="mapSearchSpinner" style="display: none;"></span>
+                    <button type="button" class="map-search-clear" id="mapSearchClearBtn" title="Clear search" style="display: none;">✕</button>
+                </div>
+            </div>
+            <div class="map-suggestions-dropdown" id="mapSuggestionsList" style="display: none;"></div>
+        </div>
+
+        <!-- Bottom Floating Controls: Current Location Pill + Address Confirmation Card -->
+        <div class="map-bottom-dock">
+            <button type="button" class="map-current-loc-pill" id="mapCurrentLocBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg>
+                <span>Current location</span>
+            </button>
+
+            <div class="map-bottom-sheet">
+                <div class="map-address-row">
+                    <div class="map-pin-badge">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                    </div>
+                    <div class="map-address-text-col">
+                        <div class="map-resolved-title" id="mapResolvedTitle">Locating area...</div>
+                        <div class="map-resolved-sub" id="mapResolvedSubtitle">Drag map or search to pinpoint your delivery address</div>
+                    </div>
+                </div>
+                <div class="map-distance-pill" id="mapDistanceAlert" style="display: none;"></div>
+                <button type="button" class="map-confirm-btn" id="confirmMapLocationBtn">CONFIRM &amp; PROCEED</button>
             </div>
         </div>
     </div>
@@ -1093,6 +1173,6 @@
     <canvas id="starburstCanvas" class="starburst-canvas"></canvas>
 
     <!-- Modular Application Logic -->
-    <script type="module" src="app.js?v=20261214c"></script>
+    <script type="module" src="app.js?v=20261214d"></script>
 </body>
 </html>

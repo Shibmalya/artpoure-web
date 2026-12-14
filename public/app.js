@@ -378,6 +378,24 @@ const elements = {
     cancelNewAddrBtn: document.getElementById('cancelNewAddrBtn'),
     saveNewAddrBtn: document.getElementById('saveNewAddrBtn'),
     savedAddressesList: document.getElementById('savedAddressesList'),
+    // Select on Map & Interactive Map Picker Elements
+    selectOnMapBtn: document.getElementById('selectOnMapBtn'),
+    bottomSelectOnMapBtn: document.getElementById('bottomSelectOnMapBtn'),
+    checkoutSavedAddrBtn: document.getElementById('checkoutSavedAddrBtn'),
+    checkoutSelectOnMapBtn: document.getElementById('checkoutSelectOnMapBtn'),
+    mapPickerOverlay: document.getElementById('mapPickerOverlay'),
+    leafletMapContainer: document.getElementById('leafletMapContainer'),
+    editorialMapPin: document.getElementById('editorialMapPin'),
+    closeMapPickerBtn: document.getElementById('closeMapPickerBtn'),
+    mapSearchInput: document.getElementById('mapSearchInput'),
+    mapSearchClearBtn: document.getElementById('mapSearchClearBtn'),
+    mapSearchSpinner: document.getElementById('mapSearchSpinner'),
+    mapSuggestionsList: document.getElementById('mapSuggestionsList'),
+    mapCurrentLocBtn: document.getElementById('mapCurrentLocBtn'),
+    mapResolvedTitle: document.getElementById('mapResolvedTitle'),
+    mapResolvedSubtitle: document.getElementById('mapResolvedSubtitle'),
+    mapDistanceAlert: document.getElementById('mapDistanceAlert'),
+    confirmMapLocationBtn: document.getElementById('confirmMapLocationBtn'),
     // Profile Modal Elements (1:1 with Android ProfileScreen.kt)
     profileHeaderBtn: document.getElementById('profileHeaderBtn'),
     profileModalOverlay: document.getElementById('profileModalOverlay'),
@@ -425,6 +443,7 @@ async function init() {
     setupScrollPhysics();
     setupEventListeners();
     setupWelcomeAuthListeners();
+    setupMapPickerListeners();
     updateCurrentAddressDisplay();
     updateProfileModalDisplay();
 
@@ -2022,6 +2041,39 @@ function setupEventListeners() {
     if (elements.saveNewAddrBtn) {
         elements.saveNewAddrBtn.addEventListener('click', () => {
             saveNewCustomAddress();
+        });
+    }
+
+    if (elements.selectOnMapBtn) {
+        elements.selectOnMapBtn.addEventListener('click', () => {
+            closeAddressModal();
+            openMapPicker();
+        });
+        elements.selectOnMapBtn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                closeAddressModal();
+                openMapPicker();
+            }
+        });
+    }
+
+    if (elements.bottomSelectOnMapBtn) {
+        elements.bottomSelectOnMapBtn.addEventListener('click', () => {
+            closeAddressModal();
+            openMapPicker();
+        });
+    }
+
+    if (elements.checkoutSavedAddrBtn) {
+        elements.checkoutSavedAddrBtn.addEventListener('click', () => {
+            openAddressModal();
+        });
+    }
+
+    if (elements.checkoutSelectOnMapBtn) {
+        elements.checkoutSelectOnMapBtn.addEventListener('click', () => {
+            openMapPicker();
         });
     }
 
@@ -4293,13 +4345,14 @@ function selectDeliveryAddress(addr) {
     updateCurrentAddressDisplay();
     updateGpsIndicator();
 
-    // Sync to checkout inputs if user navigates to checkout
-    if (elements.checkoutHouseFlat && addr.houseFlat) elements.checkoutHouseFlat.value = addr.houseFlat;
-    if (elements.checkoutFloor && addr.floor) elements.checkoutFloor.value = addr.floor;
-    if (elements.checkoutStreet && addr.street) elements.checkoutStreet.value = addr.street;
-    if (elements.checkoutArea && addr.area) elements.checkoutArea.value = addr.area;
-    if (elements.checkoutCity && addr.city) elements.checkoutCity.value = addr.city;
-    if (elements.checkoutPinCode && addr.pinCode) elements.checkoutPinCode.value = addr.pinCode;
+    // Sync cleanly to checkout inputs even if fields already had prior values
+    if (elements.checkoutHouseFlat) elements.checkoutHouseFlat.value = addr.houseFlat || '';
+    if (elements.checkoutFloor) elements.checkoutFloor.value = addr.floor || '';
+    if (elements.checkoutStreet) elements.checkoutStreet.value = addr.street || '';
+    if (elements.checkoutArea) elements.checkoutArea.value = addr.area || '';
+    if (elements.checkoutCity) elements.checkoutCity.value = addr.city || '';
+    if (elements.checkoutPinCode) elements.checkoutPinCode.value = addr.pinCode || '';
+    clearCheckoutValidationErrors();
 
     renderSavedAddressesList();
     setTimeout(() => {
@@ -4373,7 +4426,7 @@ function saveNewCustomAddress() {
 
 function useCurrentLocation() {
     if (!navigator.geolocation) {
-        alert("Geolocation is not supported by your browser. Please choose from saved addresses.");
+        alert("Geolocation is not supported by your browser. Please choose from saved addresses or Select on Map.");
         return;
     }
 
@@ -4385,32 +4438,22 @@ function useCurrentLocation() {
             const lat = position.coords.latitude;
             const lng = position.coords.longitude;
             try {
-                // Reverse geocoding via OpenStreetMap Nominatim
-                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`);
-                if (res.ok) {
-                    const data = await res.json();
-                    const addr = data.address || {};
-                    const area = addr.suburb || addr.neighbourhood || addr.residential || addr.city_district || "Outer Ring Road";
-                    const city = addr.city || addr.town || addr.county || "Bengaluru";
-                    const pin = addr.postcode || "560043";
-                    const street = addr.road || "Main Road";
-                    const house = addr.house_number || "Plot 289";
-                    const liveAddr = {
-                        id: 'addr_gps_live',
-                        label: 'Live GPS',
-                        houseFlat: house,
-                        street,
-                        area,
-                        city,
-                        pinCode: pin,
-                        fullDisplay: `${area}, ${city} - ${pin}`,
-                        isGps: true,
-                        latitude: lat,
-                        longitude: lng
-                    };
-                    selectDeliveryAddress(liveAddr);
-                    return;
-                }
+                const parsed = await reverseGeocodeNominatim(lat, lng);
+                const liveAddr = {
+                    id: 'addr_gps_live',
+                    label: 'Live GPS',
+                    houseFlat: parsed.houseFlat,
+                    street: parsed.street,
+                    area: parsed.area,
+                    city: parsed.city,
+                    pinCode: parsed.pinCode,
+                    fullDisplay: `${parsed.area || parsed.street}, ${parsed.city}${parsed.pinCode ? ' - ' + parsed.pinCode : ''}`,
+                    isGps: true,
+                    latitude: lat,
+                    longitude: lng
+                };
+                selectDeliveryAddress(liveAddr);
+                return;
             } catch (err) {
                 console.warn("Reverse geocode network fallback:", err);
             }
@@ -4434,7 +4477,7 @@ function useCurrentLocation() {
         (error) => {
             console.warn("Geolocation error:", error);
             if (elements.gpsStatusText) {
-                elements.gpsStatusText.textContent = "Location permission denied. Please select a saved address.";
+                elements.gpsStatusText.textContent = "Location permission denied. Try Select on Map or pick a saved address.";
             }
             if (elements.gpsIconBubble) elements.gpsIconBubble.classList.remove('active');
             setTimeout(() => {
@@ -4443,6 +4486,391 @@ function useCurrentLocation() {
         },
         { timeout: 10000, enableHighAccuracy: true }
     );
+}
+
+// --- INTERACTIVE "SELECT ON MAP" ENGINE (1:1 with Android AddressMapPicker.kt) ---
+const mapPickerState = {
+    map: null,
+    userCoords: null,
+    currentCoords: { lat: 12.9352, lng: 77.6245 },
+    resolved: null,
+    searchDebounce: null,
+    geocodeSeq: 0,
+    isMoving: false
+};
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const R = 6371;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+async function reverseGeocodeNominatim(lat, lng) {
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const addr = data.address || {};
+
+    const houseFlat = addr.house_number || addr.building || addr.amenity || addr.shop || '';
+    const street = addr.road || addr.pedestrian || addr.residential || addr.suburb || '';
+    const area = addr.suburb || addr.neighbourhood || addr.quarter || addr.city_district || addr.town || addr.village || '';
+    const city = addr.city || addr.town || addr.state_district || addr.county || addr.state || 'Bengaluru';
+    const rawPin = String(addr.postcode || '').replace(/\D/g, '');
+    const pinCode = rawPin.length === 6 ? rawPin : '';
+
+    const primaryTitle = [street, area].filter(Boolean).slice(0, 2).join(', ') || area || city || 'Pinned Location';
+    const fullAddress = data.display_name || [houseFlat, street, area, city, pinCode].filter(Boolean).join(', ');
+    const shortDisplay = [area || street || primaryTitle, city].filter(Boolean).join(', ') + (pinCode ? ` - ${pinCode}` : '');
+
+    return {
+        primaryTitle,
+        fullAddress,
+        shortDisplay,
+        houseFlat,
+        street: street || area || primaryTitle,
+        area: area || street || city,
+        city,
+        pinCode,
+        latitude: lat,
+        longitude: lng
+    };
+}
+
+function updateMapDistanceBanner(lat, lng) {
+    if (!elements.mapDistanceAlert) return;
+    if (!mapPickerState.userCoords) {
+        elements.mapDistanceAlert.style.display = 'none';
+        return;
+    }
+    const km = haversineKm(mapPickerState.userCoords.lat, mapPickerState.userCoords.lng, lat, lng);
+    if (km > 2) {
+        elements.mapDistanceAlert.textContent = `This is ${km.toFixed(1)} km away from your current location`;
+        elements.mapDistanceAlert.style.display = 'block';
+    } else {
+        elements.mapDistanceAlert.style.display = 'none';
+    }
+}
+
+async function handleMapSettle(lat, lng) {
+    mapPickerState.currentCoords = { lat, lng };
+    updateMapDistanceBanner(lat, lng);
+    const seq = ++mapPickerState.geocodeSeq;
+
+    if (elements.mapResolvedTitle) elements.mapResolvedTitle.textContent = 'Locating area...';
+    if (elements.mapResolvedSubtitle) elements.mapResolvedSubtitle.textContent = `Fetching address for ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+
+    try {
+        const parsed = await reverseGeocodeNominatim(lat, lng);
+        if (seq !== mapPickerState.geocodeSeq) return;
+        mapPickerState.resolved = parsed;
+        if (elements.mapResolvedTitle) elements.mapResolvedTitle.textContent = parsed.primaryTitle;
+        if (elements.mapResolvedSubtitle) elements.mapResolvedSubtitle.textContent = parsed.fullAddress;
+    } catch (err) {
+        if (seq !== mapPickerState.geocodeSeq) return;
+        console.warn("Map reverse geocode fallback:", err);
+        mapPickerState.resolved = {
+            primaryTitle: 'Pinned Location',
+            fullAddress: `Near ${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+            shortDisplay: `${lat.toFixed(3)}°N, ${lng.toFixed(3)}°E`,
+            houseFlat: '',
+            street: `Coordinate ${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+            area: '',
+            city: state.deliveryAddress?.city || 'Bengaluru',
+            pinCode: state.deliveryAddress?.pinCode || '',
+            latitude: lat,
+            longitude: lng
+        };
+        if (elements.mapResolvedTitle) elements.mapResolvedTitle.textContent = 'Pinned Location';
+        if (elements.mapResolvedSubtitle) elements.mapResolvedSubtitle.textContent = mapPickerState.resolved.fullAddress;
+    }
+}
+
+function initLeafletMapIfNeeded(lat, lng) {
+    if (!elements.leafletMapContainer) return;
+    if (!window.L) {
+        if (elements.mapResolvedTitle) elements.mapResolvedTitle.textContent = 'Map SDK Unavailable';
+        if (elements.mapResolvedSubtitle) elements.mapResolvedSubtitle.textContent = 'Use the search bar above to find and confirm your area.';
+        return;
+    }
+
+    if (!mapPickerState.map) {
+        mapPickerState.map = window.L.map(elements.leafletMapContainer, {
+            center: [lat, lng],
+            zoom: 16,
+            zoomControl: false,
+            attributionControl: true
+        });
+
+        window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(mapPickerState.map);
+
+        mapPickerState.map.on('movestart', () => {
+            mapPickerState.isMoving = true;
+            elements.editorialMapPin?.classList.add('pin-moving');
+            if (elements.mapResolvedTitle) elements.mapResolvedTitle.textContent = 'Repositioning...';
+            if (elements.mapResolvedSubtitle) elements.mapResolvedSubtitle.textContent = 'Release to confirm exact delivery address';
+        });
+
+        mapPickerState.map.on('moveend', () => {
+            mapPickerState.isMoving = false;
+            elements.editorialMapPin?.classList.remove('pin-moving');
+            const center = mapPickerState.map.getCenter();
+            handleMapSettle(center.lat, center.lng);
+        });
+    } else {
+        mapPickerState.map.setView([lat, lng], 16, { animate: false });
+    }
+
+    setTimeout(() => {
+        mapPickerState.map?.invalidateSize();
+    }, 120);
+}
+
+export function openMapPicker() {
+    if (!elements.mapPickerOverlay) return;
+    const savedLat = Number(state.deliveryAddress?.latitude);
+    const savedLng = Number(state.deliveryAddress?.longitude);
+    const startLat = Number.isFinite(savedLat) && savedLat !== 0 ? savedLat : 12.9352;
+    const startLng = Number.isFinite(savedLng) && savedLng !== 0 ? savedLng : 77.6245;
+
+    elements.mapPickerOverlay.classList.add('open');
+    elements.mapPickerOverlay.setAttribute('aria-hidden', 'false');
+    if (elements.mapSuggestionsList) elements.mapSuggestionsList.style.display = 'none';
+
+    initLeafletMapIfNeeded(startLat, startLng);
+    handleMapSettle(startLat, startLng);
+
+    if (navigator.geolocation && !mapPickerState.userCoords) {
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                mapPickerState.userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                updateMapDistanceBanner(mapPickerState.currentCoords.lat, mapPickerState.currentCoords.lng);
+            },
+            () => {},
+            { timeout: 6000, maximumAge: 60000 }
+        );
+    }
+}
+
+export function closeMapPicker() {
+    if (!elements.mapPickerOverlay) return;
+    elements.mapPickerOverlay.classList.remove('open');
+    elements.mapPickerOverlay.setAttribute('aria-hidden', 'true');
+    if (elements.mapSuggestionsList) elements.mapSuggestionsList.style.display = 'none';
+}
+
+window.openMapPicker = openMapPicker;
+window.closeMapPicker = closeMapPicker;
+
+async function searchMapSuggestions(queryText) {
+    const encoded = encodeURIComponent(queryText);
+
+    // 1. Photon geocoder (fast, CORS-friendly autocomplete on OpenStreetMap data)
+    try {
+        const photonRes = await fetch(`https://photon.komoot.io/api/?q=${encoded}&limit=5`);
+        if (photonRes.ok) {
+            const data = await photonRes.json();
+            const features = Array.isArray(data?.features) ? data.features : [];
+            const mapped = features
+                .map(f => {
+                    const p = f.properties || {};
+                    const coords = f.geometry?.coordinates || [];
+                    const lng = Number(coords[0]);
+                    const lat = Number(coords[1]);
+                    const title = p.name || p.street || p.locality || p.city || queryText;
+                    const subtitle = [p.street, p.district || p.locality, p.city, p.state, p.postcode, p.country]
+                        .filter((v, idx, arr) => Boolean(v) && arr.indexOf(v) === idx)
+                        .join(', ');
+                    return { title, subtitle: subtitle || title, lat, lng };
+                })
+                .filter(item => Number.isFinite(item.lat) && Number.isFinite(item.lng));
+            if (mapped.length > 0) return mapped;
+        }
+    } catch (err) {
+        console.warn("Photon search fallback to Nominatim:", err);
+    }
+
+    // 2. OpenStreetMap Nominatim Fallback
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encoded}&addressdetails=1&limit=5`);
+    if (!res.ok) return [];
+    const items = await res.json();
+    if (!Array.isArray(items)) return [];
+    return items
+        .map(item => ({
+            title: item.name || (item.display_name || '').split(',')[0] || queryText,
+            subtitle: item.display_name || '',
+            lat: parseFloat(item.lat),
+            lng: parseFloat(item.lon)
+        }))
+        .filter(item => Number.isFinite(item.lat) && Number.isFinite(item.lng));
+}
+
+function renderMapSuggestions(items) {
+    const listEl = elements.mapSuggestionsList;
+    if (!listEl) return;
+    if (!items || items.length === 0) {
+        listEl.style.display = 'none';
+        listEl.innerHTML = '';
+        return;
+    }
+
+    listEl.innerHTML = items.map((item, idx) => `
+        <div class="map-suggestion-item" data-idx="${idx}">
+            <svg class="map-suggestion-pin" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+            <div>
+                <div class="map-suggestion-title">${escapeHtml(item.title)}</div>
+                <div class="map-suggestion-sub">${escapeHtml(item.subtitle)}</div>
+            </div>
+        </div>
+    `).join('');
+    listEl.style.display = 'block';
+
+    listEl.querySelectorAll('.map-suggestion-item').forEach(row => {
+        row.addEventListener('click', () => {
+            const idx = Number(row.getAttribute('data-idx'));
+            const chosen = items[idx];
+            if (!chosen) return;
+            if (elements.mapSearchInput) elements.mapSearchInput.value = chosen.title;
+            listEl.style.display = 'none';
+            if (mapPickerState.map) {
+                mapPickerState.map.flyTo([chosen.lat, chosen.lng], 16.5, { duration: 0.65 });
+            } else {
+                handleMapSettle(chosen.lat, chosen.lng);
+            }
+        });
+    });
+}
+
+function setupMapPickerListeners() {
+    elements.closeMapPickerBtn?.addEventListener('click', closeMapPicker);
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && elements.mapPickerOverlay?.classList.contains('open')) {
+            closeMapPicker();
+        }
+    });
+
+    elements.mapSearchInput?.addEventListener('input', (e) => {
+        const val = (e.target.value || '').trim();
+        if (elements.mapSearchClearBtn) {
+            elements.mapSearchClearBtn.style.display = val ? 'inline-block' : 'none';
+        }
+        clearTimeout(mapPickerState.searchDebounce);
+        if (val.length < 2) {
+            renderMapSuggestions([]);
+            if (elements.mapSearchSpinner) elements.mapSearchSpinner.style.display = 'none';
+            return;
+        }
+        mapPickerState.searchDebounce = setTimeout(async () => {
+            if (elements.mapSearchSpinner) elements.mapSearchSpinner.style.display = 'inline-block';
+            try {
+                const items = await searchMapSuggestions(val);
+                renderMapSuggestions(items);
+            } catch (err) {
+                console.warn("Map suggestion search error:", err);
+                renderMapSuggestions([]);
+            } finally {
+                if (elements.mapSearchSpinner) elements.mapSearchSpinner.style.display = 'none';
+            }
+        }, 320);
+    });
+
+    elements.mapSearchInput?.addEventListener('keydown', async (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const val = (elements.mapSearchInput.value || '').trim();
+            if (!val) return;
+            try {
+                const items = await searchMapSuggestions(val);
+                if (items.length > 0) {
+                    renderMapSuggestions([]);
+                    if (mapPickerState.map) {
+                        mapPickerState.map.flyTo([items[0].lat, items[0].lng], 16.5, { duration: 0.65 });
+                    } else {
+                        handleMapSettle(items[0].lat, items[0].lng);
+                    }
+                }
+            } catch (err) {
+                console.warn("Map direct search error:", err);
+            }
+        }
+    });
+
+    elements.mapSearchClearBtn?.addEventListener('click', () => {
+        if (elements.mapSearchInput) elements.mapSearchInput.value = '';
+        elements.mapSearchClearBtn.style.display = 'none';
+        renderMapSuggestions([]);
+    });
+
+    elements.mapCurrentLocBtn?.addEventListener('click', () => {
+        if (!navigator.geolocation) {
+            alert("Geolocation is not supported by your browser.");
+            return;
+        }
+        const btn = elements.mapCurrentLocBtn;
+        const labelSpan = btn.querySelector('span');
+        if (labelSpan) labelSpan.textContent = 'Locating...';
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                const { latitude: lat, longitude: lng } = pos.coords;
+                mapPickerState.userCoords = { lat, lng };
+                if (mapPickerState.map) {
+                    mapPickerState.map.flyTo([lat, lng], 16.5, { duration: 0.7 });
+                } else {
+                    handleMapSettle(lat, lng);
+                }
+                if (labelSpan) labelSpan.textContent = 'Current location';
+            },
+            () => {
+                if (labelSpan) labelSpan.textContent = 'Current location';
+                alert("Location permission denied or unavailable. Drag the map or search your area.");
+            },
+            { timeout: 9000, enableHighAccuracy: true }
+        );
+    });
+
+    elements.confirmMapLocationBtn?.addEventListener('click', async () => {
+        const btn = elements.confirmMapLocationBtn;
+        btn.disabled = true;
+        btn.textContent = 'CONFIRMING...';
+        try {
+            const { lat, lng } = mapPickerState.currentCoords;
+            let resolved = mapPickerState.resolved;
+            if (!resolved || Math.abs(resolved.latitude - lat) > 0.0005 || Math.abs(resolved.longitude - lng) > 0.0005) {
+                resolved = await reverseGeocodeNominatim(lat, lng).catch(() => resolved);
+            }
+
+            const pinnedAddr = {
+                id: 'addr_map_pinned',
+                label: 'Pinned Location',
+                houseFlat: resolved?.houseFlat || '',
+                floor: '',
+                street: resolved?.street || `Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`,
+                area: resolved?.area || resolved?.primaryTitle || 'Pinned Area',
+                city: resolved?.city || 'Bengaluru',
+                pinCode: resolved?.pinCode || '',
+                fullDisplay: resolved?.shortDisplay || resolved?.fullAddress || `Pinned (${lat.toFixed(3)}, ${lng.toFixed(3)})`,
+                isGps: false,
+                isMapPinned: true,
+                latitude: lat,
+                longitude: lng
+            };
+
+            selectDeliveryAddress(pinnedAddr);
+            closeMapPicker();
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'CONFIRM & PROCEED';
+        }
+    });
 }
 
 /**
