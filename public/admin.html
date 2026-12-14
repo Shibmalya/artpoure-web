@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="admin.css?v=20261123_dashboard_hub">
+    <link rel="stylesheet" href="admin.css?v=20261214e">
 </head>
 <body>
     <!-- AUTH GATE: Sign In Modal -->
@@ -29,25 +29,25 @@
                 </svg>
                 <span>Sign in with Google</span>
             </button>
-            <div id="authErrorMsg" class="auth-error-msg" style="display: none;"></div>
+            <div id="authErrorMsg" class="auth-error-msg u-hidden"></div>
         </div>
     </div>
 
     <!-- UNAUTHORIZED ACCOUNT SCREEN -->
-    <div id="unauthorizedScreen" class="auth-gate-screen" style="display: none;">
+    <div id="unauthorizedScreen" class="auth-gate-screen u-hidden">
         <div class="auth-card">
             <div class="auth-brand-mark restricted">
                 <span>✕</span>
             </div>
             <h1 class="auth-title">ACCESS RESTRICTED</h1>
-            <p id="unauthorizedEmailDisplay" class="auth-desc" style="color: #E74C3C; font-weight: 500;"></p>
+            <p id="unauthorizedEmailDisplay" class="auth-desc admin-unauth-email"></p>
             <p class="auth-desc">This Google account is not on the Artpoure administrative allowlist. If you believe this is an error, contact the master curator.</p>
             <button id="unauthorizedSignOutBtn" class="btn-secondary-action">Sign Out</button>
         </div>
     </div>
 
     <!-- MAIN ADMIN APPLICATION DASHBOARD -->
-    <div id="adminApp" class="admin-app" style="display: none;">
+    <div id="adminApp" class="admin-app u-hidden">
         <!-- Top Navigation Bar -->
         <header class="admin-header">
             <div class="header-brand-container">
@@ -55,7 +55,7 @@
                 <span class="header-badge">ATELIER ADMIN</span>
             </div>
             <div class="header-user-profile">
-                <img id="adminUserAvatar" src="" alt="Admin Avatar" class="user-avatar" style="display: none;">
+                <img id="adminUserAvatar" src="" alt="Admin Avatar" class="user-avatar u-hidden">
                 <div class="user-details-text">
                     <span id="adminUserName" class="user-name">Admin</span>
                     <span id="adminUserEmail" class="user-email"></span>
@@ -109,7 +109,7 @@
                         <h2 class="section-title">Atelier Executive Dashboard</h2>
                         <p class="section-subtitle">Real-time business telemetry, revenue metrics, order velocity & live audience health.</p>
                     </div>
-                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <div class="admin-header-controls">
                         <span class="status-badge live-telemetry-badge">
                             <span class="live-pulse-dot"></span>
                             <span>Live Telemetry</span>
@@ -122,7 +122,7 @@
                 </div>
 
                 <!-- Stock Conflict Action Required Red Alert Banner -->
-                <div id="dashboardConflictBanner" class="dashboard-alert-banner" style="display: none;">
+                <div id="dashboardConflictBanner" class="dashboard-alert-banner u-hidden">
                     <div class="dash-alert-icon">⚠️</div>
                     <div class="dash-alert-content">
                         <h4>Immediate Action Required: Inventory Conflict Detected</h4>
@@ -163,8 +163,8 @@
                     <h3 class="dashboard-block-title">✦ Audience & Real-Time Activity</h3>
                     <div class="dashboard-audience-grid">
                         <div class="dashboard-metric-card">
-                            <div class="dash-card-icon-wrap" style="color: #25D366;">
-                                <span class="live-pulse-dot" style="width: 10px; height: 10px;"></span>
+                            <div class="dash-card-icon-wrap dash-icon-green">
+                                <span class="live-pulse-dot dash-live-dot-lg"></span>
                             </div>
                             <div class="dash-metric-number" id="dashLiveViewers">0</div>
                             <div class="dash-metric-label">Live Viewers Now</div>
@@ -177,13 +177,13 @@
                             <div class="dash-metric-sub"><span id="dashGuestUsers">0</span> guest accounts</div>
                         </div>
                         <div class="dashboard-metric-card clickable-dash-card" id="dashCardConsultations" title="Click to view Consultations">
-                            <div class="dash-card-icon-wrap" style="color: var(--gold);">❦</div>
+                            <div class="dash-card-icon-wrap dash-icon-gold">❦</div>
                             <div class="dash-metric-number" id="dashPendingAppointments">0</div>
                             <div class="dash-metric-label">Pending Appointments</div>
                             <div class="dash-metric-sub">Bespoke atelier consultations ↗</div>
                         </div>
                         <div class="dashboard-metric-card clickable-dash-card" id="dashCardWaitlist" title="Click to view Waitlist">
-                            <div class="dash-card-icon-wrap" style="color: var(--gold);">⏳</div>
+                            <div class="dash-card-icon-wrap dash-icon-gold">⏳</div>
                             <div class="dash-metric-number" id="dashWaitlistLeads">0</div>
                             <div class="dash-metric-label">Waitlist Leads</div>
                             <div class="dash-metric-sub">Priority alerts to message ↗</div>
@@ -220,19 +220,19 @@
 
                 <!-- Section 4: Inventory Health & Low-Stock Watchlist -->
                 <div class="dashboard-section-block">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
-                        <h3 class="dashboard-block-title" style="margin-bottom: 0;">✦ Inventory Health & Low-Stock Watchlist</h3>
+                    <div class="dash-inventory-header">
+                        <h3 class="dashboard-block-title dash-title-flush">✦ Inventory Health & Low-Stock Watchlist</h3>
                         <div class="inventory-quick-stats">
                             <span>Total Silhouettes: <strong id="dashTotalProducts">0</strong></span>
                             <span>•</span>
                             <span>Total In Stock: <strong id="dashTotalUnits">0</strong> units</span>
                             <span>•</span>
-                            <span>Out of Stock: <strong id="dashOutOfStockCount" style="color: var(--status-red);">0</strong></span>
+                            <span>Out of Stock: <strong id="dashOutOfStockCount" class="dash-out-count">0</strong></span>
                         </div>
                     </div>
 
                     <!-- Low Stock List -->
-                    <div id="dashLowStockEmpty" class="empty-state-card" style="display: none; padding: 30px 20px;">
+                    <div id="dashLowStockEmpty" class="empty-state-card dash-low-stock-empty u-hidden">
                         <span class="empty-icon">✓</span>
                         <h3>All Catalog Inventory Healthy</h3>
                         <p>No masterweaves or silhouettes currently under low-stock threshold.</p>
@@ -259,7 +259,7 @@
                 </div>
 
                 <!-- Product Add / Edit Drawer / Form Panel -->
-                <div id="productFormPanel" class="form-drawer-card" style="display: none;">
+                <div id="productFormPanel" class="form-drawer-card u-hidden">
                     <div class="form-card-header">
                         <h3 id="formPanelTitle" class="form-title">Create New Heirloom Piece</h3>
                         <button id="closeProductFormBtn" class="btn-close-form" title="Close">✕</button>
@@ -294,23 +294,23 @@
                         </div>
 
                         <!-- Merchandising Showcase Options (New Arrivals, Curated Picks, Trending) -->
-                        <div id="newArrivalsOptionRow" class="form-field-group" style="background: rgba(184, 134, 11, 0.12); border: 2px solid #B8860B; padding: 14px 18px; border-radius: 10px; margin: 16px 0;">
-                            <div style="font-weight: 700; color: #5C4033; font-size: 13px; margin-bottom: 10px; letter-spacing: 0.5px;">✦ MERCHANDISING & EDITORIAL HIGHLIGHTS</div>
-                            <div style="display: flex; flex-wrap: wrap; gap: 20px;">
-                                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; color: #5C4033; font-size: 13px;">
-                                    <input type="checkbox" id="prodInNewArrivals" style="width: 20px; height: 20px; accent-color: #B8860B; cursor: pointer;">
+                        <div id="newArrivalsOptionRow" class="form-field-group merch-highlight-box">
+                            <div class="merch-highlight-title">✦ MERCHANDISING & EDITORIAL HIGHLIGHTS</div>
+                            <div class="merch-checkbox-row">
+                                <label class="merch-checkbox-label">
+                                    <input type="checkbox" id="prodInNewArrivals" class="merch-checkbox-input">
                                     <span>Feature in New Arrivals</span>
                                 </label>
-                                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; color: #5C4033; font-size: 13px;">
-                                    <input type="checkbox" id="prodIsCurated" style="width: 20px; height: 20px; accent-color: #B8860B; cursor: pointer;">
+                                <label class="merch-checkbox-label">
+                                    <input type="checkbox" id="prodIsCurated" class="merch-checkbox-input">
                                     <span>Pin to Curated Picks</span>
                                 </label>
-                                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; color: #5C4033; font-size: 13px;">
-                                    <input type="checkbox" id="prodIsTrending" style="width: 20px; height: 20px; accent-color: #B8860B; cursor: pointer;">
+                                <label class="merch-checkbox-label">
+                                    <input type="checkbox" id="prodIsTrending" class="merch-checkbox-input">
                                     <span>Pin to Trending</span>
                                 </label>
                             </div>
-                            <small class="field-hint" style="margin-top: 8px; display: block; color: #5C4033; font-size: 11.5px; line-height: 1.4;">
+                            <small class="field-hint merch-hint">
                                 Controls placement across the <strong>New Arrivals scrolling showcase</strong>, <strong>Curated Picks horizontal rail</strong>, and trending sections.
                             </small>
                         </div>
@@ -394,7 +394,7 @@
 
                         <!-- Form Submission & Progress Feedback -->
                         <div class="form-submit-bar">
-                            <div id="formProgressFeedback" class="form-progress-text" style="display: none;">
+                            <div id="formProgressFeedback" class="form-progress-text u-hidden">
                                 <span class="spinner-inline"></span>
                                 <span id="formProgressMessage">Uploading photos to Firebase Storage...</span>
                             </div>
@@ -417,7 +417,7 @@
                     </div>
                     <div class="filter-pills-scroll" id="productCategoryFilters">
                         <button class="filter-pill active" data-category="ALL">All Categories</button>
-                        <button class="filter-pill" data-category="NEW_ARRIVALS" style="background: rgba(184, 134, 11, 0.15); border-color: #B8860B; font-weight: 600;">✦ New Arrivals</button>
+                        <button class="filter-pill filter-pill-arrivals" data-category="NEW_ARRIVALS">✦ New Arrivals</button>
                         <button class="filter-pill" data-category="SAREES">Sarees</button>
                         <button class="filter-pill" data-category="CLOTHES">Clothes</button>
                         <button class="filter-pill" data-category="JEWELLERY">Jewellery</button>
@@ -431,7 +431,7 @@
                     <div class="luxury-spinner"></div>
                     <p class="loading-text">Fetching Artpoure Heirlooms from Firestore...</p>
                 </div>
-                <div id="productsEmptyState" class="empty-state-card" style="display: none;">
+                <div id="productsEmptyState" class="empty-state-card u-hidden">
                     <span class="empty-icon">✦</span>
                     <h3>No Heirlooms Found</h3>
                     <p>There are no products matching your search or in this collection.</p>
@@ -477,7 +477,7 @@
                     <div class="luxury-spinner"></div>
                     <p class="loading-text">Fetching Live Orders from Firestore...</p>
                 </div>
-                <div id="ordersEmptyState" class="empty-state-card" style="display: none;">
+                <div id="ordersEmptyState" class="empty-state-card u-hidden">
                     <span class="empty-icon">⚑</span>
                     <h3>No Orders Found</h3>
                     <p>No orders match the selected filter criteria.</p>
@@ -518,7 +518,7 @@
                     <div class="luxury-spinner"></div>
                     <p class="loading-text">Fetching Consultations...</p>
                 </div>
-                <div id="consultationsEmptyState" class="empty-state-card" style="display: none;">
+                <div id="consultationsEmptyState" class="empty-state-card u-hidden">
                     <span class="empty-icon">❦</span>
                     <h3>No Consultations Found</h3>
                     <p>No bespoke atelier appointments booked yet.</p>
@@ -537,7 +537,7 @@
                         <h2 class="section-title">Razorpay Control Hub</h2>
                         <p class="section-subtitle">Live gateway telemetry, payment captures, settlements, refunds & custom client payment links.</p>
                     </div>
-                    <div class="rzp-header-actions" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <div class="rzp-header-actions admin-header-controls">
                         <button id="openCreatePaymentLinkBtn" class="btn-primary-action">
                             <span class="btn-icon">+</span>
                             <span>Create Payment Link</span>
@@ -594,7 +594,7 @@
                 </div>
 
                 <!-- Loading State Container -->
-                <div id="razorpayLoadingSpinner" class="loading-state-container" style="display: none;">
+                <div id="razorpayLoadingSpinner" class="loading-state-container u-hidden">
                     <div class="luxury-spinner"></div>
                     <p class="loading-text" id="razorpayLoadingText">Fetching Razorpay Telemetry...</p>
                 </div>
@@ -614,7 +614,7 @@
                             <button class="filter-pill" data-status="REFUNDED">Refunded</button>
                         </div>
                     </div>
-                    <div id="rzpPaymentsEmptyState" class="empty-state-card" style="display: none;">
+                    <div id="rzpPaymentsEmptyState" class="empty-state-card u-hidden">
                         <span class="empty-icon">⚡</span>
                         <h3>No Payments Found</h3>
                         <p>No transactions match your search or filter criteria.</p>
@@ -625,8 +625,8 @@
                 </div>
 
                 <!-- SUBTAB 2: SETTLEMENTS -->
-                <div id="rzpSubtab-settlements" class="rzp-subtab-content" style="display: none;">
-                    <div id="rzpSettlementsEmptyState" class="empty-state-card" style="display: none;">
+                <div id="rzpSubtab-settlements" class="rzp-subtab-content u-hidden">
+                    <div id="rzpSettlementsEmptyState" class="empty-state-card u-hidden">
                         <span class="empty-icon">🏦</span>
                         <h3>No Settlements Found</h3>
                         <p>No bank payouts recorded on this Razorpay account yet.</p>
@@ -637,8 +637,8 @@
                 </div>
 
                 <!-- SUBTAB 3: REFUNDS -->
-                <div id="rzpSubtab-refunds" class="rzp-subtab-content" style="display: none;">
-                    <div id="rzpRefundsEmptyState" class="empty-state-card" style="display: none;">
+                <div id="rzpSubtab-refunds" class="rzp-subtab-content u-hidden">
+                    <div id="rzpRefundsEmptyState" class="empty-state-card u-hidden">
                         <span class="empty-icon">💸</span>
                         <h3>No Refunds Found</h3>
                         <p>No refund transactions recorded yet.</p>
@@ -649,8 +649,8 @@
                 </div>
 
                 <!-- SUBTAB 4: PAYMENT LINKS -->
-                <div id="rzpSubtab-links" class="rzp-subtab-content" style="display: none;">
-                    <div id="rzpLinksEmptyState" class="empty-state-card" style="display: none;">
+                <div id="rzpSubtab-links" class="rzp-subtab-content u-hidden">
+                    <div id="rzpLinksEmptyState" class="empty-state-card u-hidden">
                         <span class="empty-icon">🔗</span>
                         <h3>No Payment Links Found</h3>
                         <p>Create bespoke commission links for custom bridal silhouettes or private sales.</p>
@@ -670,8 +670,8 @@
                         <h2 class="section-title">Atelier Waitlist</h2>
                         <p class="section-subtitle">Real-time priority alerts requested by clients for curated handloom silhouettes and out-of-stock weaves.</p>
                     </div>
-                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                        <span id="waitlistLiveStatusPill" class="status-badge" style="background: rgba(37, 211, 102, 0.15); color: #25D366; border: 1px solid rgba(37, 211, 102, 0.3); font-size: 11px;">
+                    <div class="admin-header-controls">
+                        <span id="waitlistLiveStatusPill" class="status-badge waitlist-live-pill">
                             ● Live Real-Time
                         </span>
                         <button id="refreshWaitlistBtn" class="btn-secondary-action btn-sm">
@@ -696,7 +696,7 @@
                     <div class="luxury-spinner"></div>
                     <p class="loading-text">Listening to Live Waitlist Feed...</p>
                 </div>
-                <div id="waitlistEmptyState" class="empty-state-card" style="display: none;">
+                <div id="waitlistEmptyState" class="empty-state-card u-hidden">
                     <span class="empty-icon">⏳</span>
                     <h3>No Waitlist Signups Found</h3>
                     <p>No client priority alerts match your current filter.</p>
@@ -712,7 +712,7 @@
     <div id="toastContainer" class="toast-container"></div>
 
     <!-- MODAL CONFIRMATION DIALOG -->
-    <div id="confirmModal" class="confirm-modal-overlay" style="display: none;">
+    <div id="confirmModal" class="confirm-modal-overlay u-hidden">
         <div class="confirm-modal-card">
             <h3 id="confirmModalTitle" class="confirm-modal-title">Confirm Action</h3>
             <p id="confirmModalMessage" class="confirm-modal-message">Are you sure you want to perform this action?</p>
@@ -724,58 +724,58 @@
     </div>
 
     <!-- REFUND CONFIRMATION MODAL -->
-    <div id="refundModal" class="confirm-modal-overlay" style="display: none;">
-        <div class="confirm-modal-card" style="max-width: 500px;">
-            <div class="form-card-header" style="margin-bottom: 16px; padding-bottom: 12px;">
-                <h3 class="confirm-modal-title" style="margin: 0; color: #E74C3C;">💸 Issue Razorpay Refund</h3>
+    <div id="refundModal" class="confirm-modal-overlay u-hidden">
+        <div class="confirm-modal-card admin-modal-card-500">
+            <div class="form-card-header admin-modal-header">
+                <h3 class="confirm-modal-title admin-modal-title-danger">💸 Issue Razorpay Refund</h3>
                 <button id="closeRefundModalBtn" class="btn-close-form" title="Close">✕</button>
             </div>
-            <div class="refund-details-body" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; line-height: 1.6;">
-                <p style="margin-bottom: 6px;"><strong>Order ID:</strong> <span id="refundModalOrderId" style="color: var(--text-primary); font-family: monospace; font-weight: 600;"></span></p>
-                <p style="margin-bottom: 10px;"><strong>Razorpay Payment ID:</strong> <span id="refundModalPaymentId" style="color: var(--text-primary); font-family: monospace; font-weight: 600;"></span></p>
+            <div class="refund-details-body">
+                <p class="refund-meta-line-sm"><strong>Order ID:</strong> <span id="refundModalOrderId" class="refund-mono-bold"></span></p>
+                <p class="refund-meta-line-md"><strong>Razorpay Payment ID:</strong> <span id="refundModalPaymentId" class="refund-mono-bold"></span></p>
 
-                <!-- Payment & Refund Balance Card -->
-                <div style="background: rgba(201, 169, 110, 0.08); border: 1px solid rgba(201, 169, 110, 0.25); border-radius: 8px; padding: 12px 14px; margin: 12px 0;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <!-- Payment & Remaining Balance Summary -->
+                <div class="refund-summary-panel">
+                    <div class="refund-summary-row">
                         <span>Total Paid:</span>
-                        <strong id="refundModalPaidAmount" style="color: var(--text-primary); font-size: 14px;">₹0</strong>
+                        <strong id="refundModalPaidAmount" class="refund-paid-val">₹0</strong>
                     </div>
-                    <div id="refundModalAlreadyRefundedRow" style="display: none; justify-content: space-between; align-items: center; margin-bottom: 4px; color: #EF5350;">
+                    <div id="refundModalAlreadyRefundedRow" class="refund-summary-row refund-summary-row-warn u-hidden">
                         <span>Already Refunded:</span>
                         <strong id="refundModalAlreadyRefunded">₹0</strong>
                     </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px dashed rgba(201, 169, 110, 0.3); font-size: 14px;">
-                        <span style="font-weight: 600;">Max Refundable:</span>
-                        <strong id="refundModalRemainingRefundable" style="color: var(--gold); font-size: 16px;">₹0</strong>
+                    <div class="refund-summary-max-row">
+                        <span class="refund-max-label">Max Refundable:</span>
+                        <strong id="refundModalRemainingRefundable" class="refund-max-val">₹0</strong>
                     </div>
                 </div>
 
                 <!-- Custom Amount Input -->
-                <div class="form-field-group" style="margin-top: 14px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                        <label for="refundAmountInput" style="font-size: 12px; font-weight: 600; color: var(--text-primary); margin: 0;">Refund Amount (₹) *</label>
-                        <button type="button" id="refundFullAmountBtn" style="background: none; border: none; color: var(--gold); font-size: 11px; cursor: pointer; text-decoration: underline; font-weight: 600; padding: 0;">Full Remaining</button>
+                <div class="form-field-group admin-mt-14">
+                    <div class="refund-amount-header">
+                        <label for="refundAmountInput" class="admin-field-label-sm">Refund Amount (₹) *</label>
+                        <button type="button" id="refundFullAmountBtn" class="refund-full-btn">Full Remaining</button>
                     </div>
-                    <div style="position: relative;">
-                        <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--gold); font-weight: 700; font-size: 16px;">₹</span>
-                        <input type="number" id="refundAmountInput" class="form-input" min="1" step="1" placeholder="Enter amount" style="width: 100%; padding-left: 28px; font-size: 15px; font-weight: 700; color: var(--gold);">
+                    <div class="currency-input-wrap">
+                        <span class="currency-prefix">₹</span>
+                        <input type="number" id="refundAmountInput" class="form-input currency-amount-input" min="1" step="1" placeholder="Enter amount">
                     </div>
-                    <small id="refundAmountValidationMsg" style="display: none; color: #EF5350; font-size: 11px; margin-top: 4px; font-weight: 600;"></small>
+                    <small id="refundAmountValidationMsg" class="refund-validation-msg u-hidden"></small>
                 </div>
 
                 <!-- Refund Reason -->
-                <div class="form-field-group" style="margin-top: 14px;">
-                    <label for="refundReasonInput" style="font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; display: block;">Refund Reason *</label>
-                    <input type="text" id="refundReasonInput" class="form-input" value="Customer request / Order cancelled" placeholder="e.g. Stock conflict, partial return, goodwill discount" style="width: 100%;">
+                <div class="form-field-group admin-mt-14">
+                    <label for="refundReasonInput" class="admin-field-label-block">Refund Reason *</label>
+                    <input type="text" id="refundReasonInput" class="form-input admin-full-w" value="Customer request / Order cancelled" placeholder="e.g. Stock conflict, partial return, goodwill discount">
                 </div>
 
                 <!-- Restock Checkbox & Hints -->
-                <div style="margin-top: 14px; display: flex; align-items: center; gap: 8px;">
-                    <input type="checkbox" id="refundRestockCheckbox" style="accent-color: var(--gold); width: 16px; height: 16px; cursor: pointer;" checked>
-                    <label for="refundRestockCheckbox" style="font-size: 13px; cursor: pointer; color: var(--text-primary); font-weight: 500;">Restock item(s) back to inventory</label>
+                <div class="admin-check-row">
+                    <input type="checkbox" id="refundRestockCheckbox" class="admin-gold-checkbox" checked>
+                    <label for="refundRestockCheckbox" class="admin-checkbox-label">Restock item(s) back to inventory</label>
                 </div>
-                <small id="refundConflictHint" style="display: none; color: #E74C3C; font-size: 11px; margin-top: 4px;">⚠️ Stock conflict detected on this order: restocking is unchecked by default.</small>
-                <small id="refundPartialRestockHint" style="display: none; color: #FFB74D; font-size: 11px; margin-top: 4px;">ℹ️ Partial refund detected: restocking was unchecked so items aren't accidentally restocked.</small>
+                <small id="refundConflictHint" class="refund-conflict-hint u-hidden">⚠️ Stock conflict detected on this order: restocking is unchecked by default.</small>
+                <small id="refundPartialRestockHint" class="refund-partial-hint u-hidden">ℹ️ Partial refund detected: restocking was unchecked so items aren't accidentally restocked.</small>
             </div>
             <div class="confirm-modal-actions">
                 <button id="refundModalCancelBtn" class="btn-secondary-action">Cancel</button>
@@ -787,51 +787,51 @@
     </div>
 
     <!-- CREATE PAYMENT LINK MODAL -->
-    <div id="createPaymentLinkModal" class="confirm-modal-overlay" style="display: none;">
-        <div class="confirm-modal-card" style="max-width: 520px;">
-            <div class="form-card-header" style="margin-bottom: 16px; padding-bottom: 12px;">
-                <h3 class="confirm-modal-title" style="margin: 0; color: var(--gold);">⚡ Create Razorpay Payment Link</h3>
+    <div id="createPaymentLinkModal" class="confirm-modal-overlay u-hidden">
+        <div class="confirm-modal-card admin-modal-card-520">
+            <div class="form-card-header admin-modal-header">
+                <h3 class="confirm-modal-title admin-modal-title-gold">⚡ Create Razorpay Payment Link</h3>
                 <button id="closeCreatePaymentLinkModalBtn" class="btn-close-form" title="Close">✕</button>
             </div>
             <form id="createPaymentLinkForm" class="admin-form" autocomplete="off">
-                <div class="form-field-group" style="margin-bottom: 14px;">
-                    <label for="linkCustomerName" style="font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; display: block;">Client Name *</label>
+                <div class="form-field-group admin-mb-14">
+                    <label for="linkCustomerName" class="admin-field-label-block">Client Name *</label>
                     <input type="text" id="linkCustomerName" class="form-input" placeholder="e.g. Radhika Sharma" required>
                 </div>
-                <div class="form-grid-row" style="margin-bottom: 14px;">
+                <div class="form-grid-row admin-mb-14">
                     <div class="form-field-group">
-                        <label for="linkCustomerPhone" style="font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; display: block;">WhatsApp / Mobile *</label>
+                        <label for="linkCustomerPhone" class="admin-field-label-block">WhatsApp / Mobile *</label>
                         <input type="tel" id="linkCustomerPhone" class="form-input" placeholder="10-digit mobile" maxlength="10" required>
                     </div>
                     <div class="form-field-group">
-                        <label for="linkCustomerEmail" style="font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; display: block;">Email (Optional)</label>
+                        <label for="linkCustomerEmail" class="admin-field-label-block">Email (Optional)</label>
                         <input type="email" id="linkCustomerEmail" class="form-input" placeholder="client@example.com">
                     </div>
                 </div>
-                <div class="form-field-group" style="margin-bottom: 14px;">
-                    <label for="linkAmountInr" style="font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; display: block;">Amount (₹) *</label>
-                    <div style="position: relative;">
-                        <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--gold); font-weight: 700; font-size: 16px;">₹</span>
-                        <input type="number" id="linkAmountInr" class="form-input" min="1" step="1" placeholder="e.g. 15000" style="padding-left: 28px; font-size: 15px; font-weight: 700; color: var(--gold);" required>
+                <div class="form-field-group admin-mb-14">
+                    <label for="linkAmountInr" class="admin-field-label-block">Amount (₹) *</label>
+                    <div class="currency-input-wrap">
+                        <span class="currency-prefix">₹</span>
+                        <input type="number" id="linkAmountInr" class="form-input currency-amount-input" min="1" step="1" placeholder="e.g. 15000" required>
                     </div>
                 </div>
-                <div class="form-field-group" style="margin-bottom: 14px;">
-                    <label for="linkDescription" style="font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; display: block;">Purpose / Description *</label>
+                <div class="form-field-group admin-mb-14">
+                    <label for="linkDescription" class="admin-field-label-block">Purpose / Description *</label>
                     <input type="text" id="linkDescription" class="form-input" placeholder="e.g. Custom Kanjeevaram Bridal Silk Saree - Advance" required>
                 </div>
-                <div style="margin-bottom: 18px; display: flex; align-items: center; gap: 8px;">
-                    <input type="checkbox" id="linkAcceptPartial" style="accent-color: var(--gold); width: 16px; height: 16px; cursor: pointer;">
-                    <label for="linkAcceptPartial" style="font-size: 13px; cursor: pointer; color: var(--text-primary); font-weight: 500;">Allow client to make partial payments</label>
+                <div class="admin-check-row-mb">
+                    <input type="checkbox" id="linkAcceptPartial" class="admin-gold-checkbox">
+                    <label for="linkAcceptPartial" class="admin-checkbox-label">Allow client to make partial payments</label>
                 </div>
 
                 <!-- Generated Link Success Output Card -->
-                <div id="linkSuccessCard" style="display: none; background: rgba(197, 160, 89, 0.1); border: 1px solid var(--gold); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
-                    <div style="font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px;">✓ Payment Link Generated!</div>
-                    <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 10px;">
-                        <input type="text" id="generatedLinkInput" readonly style="background: var(--bg-deep); border: 1px solid var(--gold-border); color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; flex: 1; font-family: monospace;">
+                <div id="linkSuccessCard" class="link-success-card u-hidden">
+                    <div class="link-success-title">✓ Payment Link Generated!</div>
+                    <div class="link-copy-row">
+                        <input type="text" id="generatedLinkInput" readonly class="generated-link-input">
                         <button type="button" id="copyGeneratedLinkBtn" class="btn-secondary-action btn-sm">Copy</button>
                     </div>
-                    <a id="shareWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary-action btn-sm" style="display: inline-flex; text-decoration: none; background: #25D366; color: #fff; border: none;">
+                    <a id="shareWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary-action btn-sm share-whatsapp-btn">
                         <span>💬 Share on WhatsApp</span>
                     </a>
                 </div>
@@ -847,6 +847,6 @@
     </div>
 
     <!-- Modular Admin Script -->
-    <script type="module" src="admin.js?v=20261214c"></script>
+    <script type="module" src="admin.js?v=20261214e"></script>
 </body>
 </html>

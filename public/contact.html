@@ -5,39 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Contact Concierge • ARTPOURE</title>
     <meta name="description" content="Contact Artpoure Atelier Concierge — Customer support, custom handloom styling consultations, and inquiries.">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261214e">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>">
     <script src="policy-init.js"></script>
-    <style>
-        [data-theme="dark"] {
-            --canvas-bg: #141311;
-            --surface: #1E1D1B;
-            --surface-elevated: #262420;
-            --border: #2E2C28;
-            --border-subtle: rgba(46, 44, 40, 0.7);
-            --text-primary: #F7F6F2;
-            --text-secondary: #B5B0A8;
-            --accent-gold: #C9A96E;
-            --antique-gold: #9C8255;
-            --dark-charcoal: #141311;
-        }
-        .policy-container a,
-        .policy-section a {
-            color: #8C6D3F;
-            text-decoration: underline;
-            text-underline-offset: 3px;
-        }
-        [data-theme="dark"] .policy-container a,
-        [data-theme="dark"] .policy-section a {
-            color: #C9A96E;
-        }
-        html.embedded-view .policy-header-bar {
-            display: none !important;
-        }
-        html.embedded-view .policy-container {
-            padding-top: 20px;
-        }
-    </style>
 </head>
 <body class="policy-page-body">
 
@@ -48,7 +18,7 @@
             <span>Back to Artpoure</span>
         </a>
         <span class="policy-brand">ARTPOURE</span>
-        <div style="width: 80px;"></div>
+        <div class="policy-header-spacer"></div>
     </header>
 
     <!-- Policy Main Container -->
@@ -58,32 +28,32 @@
         <p class="policy-effective">We are here to assist with bespoke commissions, styling guidance, and order assistance.</p>
 
         <!-- Direct Contact Channels Grid -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 28px;">
+        <div class="policy-contact-grid">
             <!-- Email Card -->
-            <div class="policy-section" style="margin-bottom: 0;">
-                <div style="font-size: 24px; margin-bottom: 8px;">✉️</div>
-                <h2 style="font-size: 16px; margin-bottom: 6px;">Email Concierge</h2>
-                <p style="font-size: 12.5px; margin-bottom: 12px;">Direct written inquiries for orders, bulk gifting, and media collaborations.</p>
-                <a href="mailto:artpoure.official@gmail.com" style="display: inline-block; font-size: 13px; font-weight: 700; color: var(--accent-gold); text-decoration: none;">artpoure.official@gmail.com &rarr;</a>
+            <div class="policy-section policy-contact-card">
+                <div class="policy-contact-icon">✉️</div>
+                <h2 class="policy-contact-heading">Email Concierge</h2>
+                <p class="policy-contact-desc">Direct written inquiries for orders, bulk gifting, and media collaborations.</p>
+                <a href="mailto:artpoure.official@gmail.com" class="policy-contact-link">artpoure.official@gmail.com &rarr;</a>
             </div>
 
             <!-- WhatsApp & Phone Card -->
-            <div class="policy-section" style="margin-bottom: 0;">
-                <div style="font-size: 24px; margin-bottom: 8px;">💬</div>
-                <h2 style="font-size: 16px; margin-bottom: 6px;">WhatsApp &amp; Concierge Phone</h2>
-                <p style="font-size: 12.5px; margin-bottom: 12px;">Instant assistance for saree styling, fabric advice, and delivery coordination.</p>
-                <div style="display: flex; flex-direction: column; gap: 6px;">
-                    <a href="https://wa.me/917003248681" target="_blank" rel="noopener noreferrer" style="display: inline-block; font-size: 13px; font-weight: 700; color: var(--accent-gold); text-decoration: none;">WhatsApp: +91 70032 48681 &rarr;</a>
-                    <a href="tel:+917003248681" style="display: inline-block; font-size: 12px; font-weight: 600; color: var(--text-secondary); text-decoration: none;">Call: +91 70032 48681 &rarr;</a>
+            <div class="policy-section policy-contact-card">
+                <div class="policy-contact-icon">💬</div>
+                <h2 class="policy-contact-heading">WhatsApp &amp; Concierge Phone</h2>
+                <p class="policy-contact-desc">Instant assistance for saree styling, fabric advice, and delivery coordination.</p>
+                <div class="policy-contact-links-col">
+                    <a href="https://wa.me/917003248681" target="_blank" rel="noopener noreferrer" class="policy-contact-link">WhatsApp: +91 70032 48681 &rarr;</a>
+                    <a href="tel:+917003248681" class="policy-contact-link-secondary">Call: +91 70032 48681 &rarr;</a>
                 </div>
             </div>
 
             <!-- Atelier Card -->
-            <div class="policy-section" style="margin-bottom: 0;">
-                <div style="font-size: 24px; margin-bottom: 8px;">🏛️</div>
-                <h2 style="font-size: 16px; margin-bottom: 6px;">Design Atelier</h2>
-                <p style="font-size: 12.5px; margin-bottom: 12px;">Bespoke Hand-Painted &amp; Weaving Studio</p>
-                <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Kolkata, West Bengal, India</span>
+            <div class="policy-section policy-contact-card">
+                <div class="policy-contact-icon">🏛️</div>
+                <h2 class="policy-contact-heading">Design Atelier</h2>
+                <p class="policy-contact-desc">Bespoke Hand-Painted &amp; Weaving Studio</p>
+                <span class="policy-contact-location">Kolkata, West Bengal, India</span>
             </div>
         </div>
 
@@ -102,8 +72,8 @@
             <p>
                 Interested in commissioning a bespoke hand-painted saree or customizing zari density with our master artisans? You can schedule a complimentary 1-on-1 virtual consultation directly through the <strong>ArtClusive</strong> section in our mobile app or web platform.
             </p>
-            <div style="margin-top: 14px;">
-                <a href="index.html#artclusive" style="display: inline-block; padding: 10px 20px; background: var(--accent-gold); color: #141312; border-radius: 20px; font-size: 12px; font-weight: 800; letter-spacing: 0.8px; text-decoration: none;">EXPLORE ARTCLUSIVE ATELIER</a>
+            <div class="policy-cta-wrap">
+                <a href="index.html#artclusive" class="policy-cta-btn">EXPLORE ARTCLUSIVE ATELIER</a>
             </div>
         </div>
     </main>

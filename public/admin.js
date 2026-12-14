@@ -67,6 +67,14 @@ function safeHex(val, fallback = '#1A1A1A') {
     return /^#[0-9A-Fa-f]{3,8}$/.test(trimmed) ? trimmed : fallback;
 }
 
+function applyDataBackgrounds(root = document) {
+    if (!root) return;
+    root.querySelectorAll('[data-bg]').forEach((node) => {
+        const bg = safeHex(node.getAttribute('data-bg'), '');
+        if (bg) node.style.backgroundColor = bg;
+    });
+}
+
 // App State
 const state = {
     user: null,
@@ -278,7 +286,7 @@ function showToast(message, type = 'info') {
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
     const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : '✦';
-    toast.innerHTML = `<span style="color: var(--gold);">${icon}</span> <span>${escapeHtml(message)}</span>`;
+    toast.innerHTML = `<span class="toast-icon-gold">${icon}</span> <span>${escapeHtml(message)}</span>`;
     el.toastContainer.appendChild(toast);
     setTimeout(() => {
         toast.style.opacity = '0';
@@ -603,7 +611,7 @@ function updateDashboardOverview() {
                                 <span class="${badgeClass}">${badgeLabel}</span>
                             </div>
                         </div>
-                        <button class="btn-card-action edit-low-stock-btn" data-id="${safeId}" style="padding: 6px 12px; font-size: 11px; flex: initial;">✎ Edit</button>
+                        <button class="btn-card-action edit-low-stock-btn edit-low-stock-btn-compact" data-id="${safeId}">✎ Edit</button>
                     </div>
                 `;
             }).join('');
@@ -692,7 +700,7 @@ function renderProductsGrid() {
 
         const variantDots = variantsList.map(v => {
             const swatch = safeHex(v.swatchHex, '#1A1A1A');
-            return `<span class="variant-dot" style="background-color: ${swatch};" title="${escapeHtml(v.colorName || 'Variant')}"></span>`;
+            return `<span class="variant-dot" data-bg="${swatch}" title="${escapeHtml(v.colorName || 'Variant')}"></span>`;
         }).join('');
 
         const safeThumb = safeUrl(thumbnail, 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80');
@@ -706,7 +714,7 @@ function renderProductsGrid() {
                 <div class="card-image-wrap">
                     <img src="${safeThumb}" alt="${safeFullName}" class="card-product-img" loading="lazy">
                     <span class="card-category-badge">${safeCategory}</span>
-                    ${isArrival ? '<span class="card-category-badge" style="top: 36px; background: rgba(184, 134, 11, 0.95); color: #fff;">✦ NEW ARRIVAL</span>' : ''}
+                    ${isArrival ? '<span class="card-category-badge card-arrival-badge">✦ NEW ARRIVAL</span>' : ''}
                     <span class="card-price-badge">₹${formattedPrice}</span>
                 </div>
                 <div class="card-body">
@@ -717,9 +725,9 @@ function renderProductsGrid() {
                         <span class="variant-count-text">${variantsList.length} color${variantsList.length === 1 ? '' : 's'}</span>
                         <span class="card-stock-badge ${totalStock > 0 ? 'in-stock' : 'out-of-stock'}">${totalStock > 0 ? `Stock: ${totalStock}` : 'OUT OF STOCK'}</span>
                     </div>
-                    <div class="card-actions-bar" style="display: flex; flex-wrap: wrap; gap: 6px;">
+                    <div class="card-actions-bar card-actions-wrap">
                         <button class="btn-card-action edit-prod-btn" data-id="${safeProdId}">✎ Edit</button>
-                        <button class="btn-card-action toggle-arrival-btn ${isArrival ? 'active' : ''}" data-id="${safeProdId}" style="${isArrival ? 'background: #B8860B; color: #fff; font-weight: 600;' : 'border-color: #B8860B; color: #5C4033;'}">
+                        <button class="btn-card-action toggle-arrival-btn ${isArrival ? 'active' : ''}" data-id="${safeProdId}">
                             ${isArrival ? '✓ In New Arrivals' : '+ New Arrival'}
                         </button>
                         <button class="btn-card-action danger delete-prod-btn" data-id="${safeProdId}">✕</button>
@@ -728,6 +736,7 @@ function renderProductsGrid() {
             </div>
         `;
     }).join('');
+    applyDataBackgrounds(el.productsGrid);
 
     const fallbackProdImg = 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80';
     el.productsGrid.querySelectorAll('.card-product-img').forEach(img => {
@@ -838,7 +847,7 @@ function renderVariantGallery(card) {
     if (images.length === 0) {
         galleryEl.innerHTML = `
             <div class="variant-gallery-empty-prompt">
-                <span style="font-size: 16px;">📷</span>
+                <span class="variant-cam-icon">📷</span>
                 <span>No photos added yet. Select one or more files below.</span>
             </div>
         `;
@@ -926,12 +935,12 @@ function createVariantCard(variantData = {}) {
         </div>
 
         <div class="variant-photo-section">
-            <label style="font-size: 11px; font-weight: 600; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px;">Photos for this Color Variant (First is Primary Card Photo)</label>
+            <label class="variant-photos-heading">Photos for this Color Variant (First is Primary Card Photo)</label>
             <div class="variant-gallery-preview"></div>
             <div class="variant-photo-inputs">
-                <label style="font-size: 11px; font-weight: 600; color: var(--text-secondary);">Upload Photos (Select one or multiple files):</label>
+                <label class="variant-upload-label">Upload Photos (Select one or multiple files):</label>
                 <input type="file" class="file-input-custom variant-file-input" accept="image/*" multiple>
-                <div style="display: flex; gap: 8px; margin-top: 4px;">
+                <div class="variant-url-row">
                     <input type="url" class="form-input variant-add-url-input" placeholder="Or paste photo URL here...">
                     <button type="button" class="btn-secondary-action btn-sm variant-add-url-btn">+ Add URL</button>
                 </div>
@@ -1442,7 +1451,7 @@ function renderOrdersList() {
             const price = Number(item.unitPriceInr || item.priceInr || 0).toLocaleString('en-IN');
             return `
                 <tr>
-                    <td><strong>${title}</strong><br><small style="color: var(--gold);">${color}</small></td>
+                    <td><strong>${title}</strong><br><small class="order-item-color">${color}</small></td>
                     <td>${qty}</td>
                     <td>₹${price}</td>
                 </tr>
@@ -1499,17 +1508,17 @@ function renderOrdersList() {
                         <span class="order-id-badge">${safeOrderId}</span>
                         <span class="order-date-text">• ${escapeHtml(dateStr)}</span>
                     </div>
-                    <div style="display: flex; gap: 8px; align-items: center;">
+                    <div class="order-badges-row">
                         <span class="status-badge ${payStatusClass}">${escapeHtml(payBadgeText)}</span>
                         <span class="status-badge ${fulfillStatusClass}">${escapeHtml(fulfillmentStatus)}</span>
                     </div>
                 </div>
 
                 ${hasConflict ? `
-                    <div style="background: rgba(229, 57, 53, 0.18); border: 1.5px solid #E53935; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; color: #FFCDD2; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                    <div class="order-conflict-banner">
                         <div>⚠️ <strong>STOCK CONFLICT DETECTED:</strong> ${escapeHtml(ord.conflictReason || '1-of-1 piece was claimed in another checkout. Please issue an immediate refund.')}</div>
                         ${canRefund ? `
-                            <button type="button" class="btn-danger-action btn-sm issue-refund-btn" data-id="${safeDocId}" style="padding: 5px 14px; font-size: 12px;">
+                            <button type="button" class="btn-danger-action btn-sm issue-refund-btn order-conflict-refund-btn" data-id="${safeDocId}">
                                 <span>💸 Issue Refund (₹${stats.remainingRefundableInr.toLocaleString('en-IN')})</span>
                             </button>
                         ` : ''}
@@ -1530,8 +1539,8 @@ function renderOrdersList() {
 
                     <div class="order-info-column">
                         <span class="order-info-label">Payment & Grand Total</span>
-                        <span class="order-info-value" style="font-size: 16px; font-weight: 700; color: var(--gold);">₹${formattedTotal}</span>
-                        <span class="order-info-value" style="font-size: 11px; color: var(--text-muted);">${safeRzpPayId ? `Razorpay ID: ${safeRzpPayId}` : (payMethod === 'COD' ? `Insured COD (${escapeHtml(payStatus)})` : escapeHtml(payMethod))}</span>
+                        <span class="order-info-value order-total-gold">₹${formattedTotal}</span>
+                        <span class="order-info-value order-rzp-id-muted">${safeRzpPayId ? `Razorpay ID: ${safeRzpPayId}` : (payMethod === 'COD' ? `Insured COD (${escapeHtml(payStatus)})` : escapeHtml(payMethod))}</span>
                     </div>
                 </div>
 
@@ -1550,9 +1559,9 @@ function renderOrdersList() {
                 </table>
 
                 <!-- Inline Fulfillment & Payment Status Manager -->
-                <div class="order-fulfillment-box" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <label style="font-size: 11px; font-weight: 600; color: var(--gold);">FULFILLMENT:</label>
+                <div class="order-fulfillment-box order-fulfillment-flex">
+                    <div class="order-fulfill-field">
+                        <label class="order-fulfill-label">FULFILLMENT:</label>
                         <select class="fulfillment-select order-status-select" data-id="${safeDocId}">
                             <option value="CONFIRMED" ${fulfillmentStatus === 'CONFIRMED' ? 'selected' : ''}>CONFIRMED</option>
                             <option value="PACKED" ${fulfillmentStatus === 'PACKED' ? 'selected' : ''}>PACKED</option>
@@ -1563,8 +1572,8 @@ function renderOrdersList() {
                         </select>
                     </div>
 
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <label style="font-size: 11px; font-weight: 600; color: var(--gold);">PAYMENT:</label>
+                    <div class="order-fulfill-field">
+                        <label class="order-fulfill-label">PAYMENT:</label>
                         <select class="fulfillment-select order-payment-status-select" data-id="${safeDocId}">
                             ${payMethod === 'COD' ? `
                                 <option value="PENDING_COD" ${payStatus === 'PENDING_COD' ? 'selected' : ''}>COD: PENDING_COD</option>
@@ -1580,33 +1589,33 @@ function renderOrdersList() {
                         </select>
                     </div>
 
-                    <input type="text" class="fulfillment-input order-courier-input" placeholder="Courier (e.g. BlueDart)" value="${escapeHtml(courier)}" data-id="${safeDocId}" style="max-width: 140px;">
-                    <input type="text" class="fulfillment-input order-tracking-input" placeholder="AWB / Tracking #" value="${escapeHtml(trackingNum)}" data-id="${safeDocId}" style="max-width: 140px;">
+                    <input type="text" class="fulfillment-input order-courier-input fulfillment-input-compact" placeholder="Courier (e.g. BlueDart)" value="${escapeHtml(courier)}" data-id="${safeDocId}">
+                    <input type="text" class="fulfillment-input order-tracking-input fulfillment-input-compact" placeholder="AWB / Tracking #" value="${escapeHtml(trackingNum)}" data-id="${safeDocId}">
 
                     <button class="btn-primary-action btn-sm save-fulfillment-btn" data-id="${safeDocId}">
                         <span>Save Update</span>
                     </button>
 
                     ${(ord.razorpayOrderId && (payStatus === 'PENDING' || payStatus === 'PENDING_ADVANCE')) ? `
-                        <button type="button" class="btn-secondary-action btn-sm sync-razorpay-btn" data-id="${safeDocId}" title="Reconcile live payment status with Razorpay" style="padding: 4px 10px; font-size: 11px;">
+                        <button type="button" class="btn-secondary-action btn-sm sync-razorpay-btn sync-rzp-btn-compact" data-id="${safeDocId}" title="Reconcile live payment status with Razorpay">
                             <span>↻ Sync Razorpay</span>
                         </button>
                     ` : ''}
 
                     ${canRefund ? `
-                        <button type="button" class="btn-danger-action btn-sm issue-refund-btn" data-id="${safeDocId}" style="background: rgba(229, 57, 53, 0.2); border: 1px solid #E53935; color: #FFCDD2;">
+                        <button type="button" class="btn-danger-action btn-sm issue-refund-btn admin-refund-btn-soft" data-id="${safeDocId}">
                             <span>💸 Issue Refund ${stats.isPartiallyRefunded ? `(₹${stats.remainingRefundableInr.toLocaleString('en-IN')} Left)` : ''}</span>
                         </button>
                     ` : ''}
 
                     ${stats.isFullyRefunded ? `
-                        <span style="font-size: 11px; color: #EF5350; font-weight: 600; padding: 4px 8px; background: rgba(239, 83, 80, 0.1); border-radius: 4px;">
+                        <span class="order-refunded-pill">
                             ✓ Fully Refunded (₹${stats.alreadyRefundedInr.toLocaleString('en-IN')}) via Razorpay
                         </span>
                     ` : ''}
 
                     ${stats.isPartiallyRefunded ? `
-                        <span style="font-size: 11px; color: #FFB74D; font-weight: 600; padding: 4px 8px; background: rgba(255, 183, 77, 0.1); border-radius: 4px;">
+                        <span class="order-partial-refund-pill">
                             ℹ️ Refunded ₹${stats.alreadyRefundedInr.toLocaleString('en-IN')} • ₹${stats.remainingRefundableInr.toLocaleString('en-IN')} remaining
                         </span>
                     ` : ''}
@@ -1959,7 +1968,7 @@ function renderConsultationsList() {
 
                 <div class="consultation-detail-row">
                     <span class="consultation-detail-label">Preferred Appointment Date</span>
-                    <span class="consultation-detail-value" style="color: var(--gold); font-weight: 600;">📅 ${escapeHtml(apt.preferredDate || 'Not specified')}</span>
+                    <span class="consultation-detail-value apt-date-gold">📅 ${escapeHtml(apt.preferredDate || 'Not specified')}</span>
                 </div>
 
                 <div class="consultation-detail-row">
@@ -1969,7 +1978,7 @@ function renderConsultationsList() {
 
                 <div class="consultation-detail-row">
                     <span class="consultation-detail-label">Booked On</span>
-                    <span class="consultation-detail-value" style="font-size: 11px; color: var(--text-muted);">${escapeHtml(dateStr)}</span>
+                    <span class="consultation-detail-value apt-booked-muted">${escapeHtml(dateStr)}</span>
                 </div>
 
                 <div class="consultation-actions">
@@ -2233,12 +2242,12 @@ function renderRazorpayPayments() {
         return `
             <div class="rzp-card" data-payment-id="${safePayId}">
                 <div class="rzp-card-header">
-                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <span style="font-family: monospace; font-weight: 700; color: var(--gold); font-size: 14px;">${safePayId}</span>
+                    <div class="rzp-card-id-row">
+                        <span class="rzp-mono-gold-id">${safePayId}</span>
                         <button type="button" class="rzp-copy-btn copy-id-btn" data-val="${safePayId}">Copy ID</button>
-                        <span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(dateStr)}</span>
+                        <span class="rzp-date-muted">${escapeHtml(dateStr)}</span>
                     </div>
-                    <div style="display: flex; gap: 8px; align-items: center;">
+                    <div class="order-badges-row">
                         <span class="status-badge ${statusClass}">${escapeHtml((p.status || '').toUpperCase())}</span>
                     </div>
                 </div>
@@ -2246,26 +2255,26 @@ function renderRazorpayPayments() {
                 <div class="rzp-card-grid">
                     <div class="order-info-column">
                         <span class="order-info-label">Amount</span>
-                        <span style="font-size: 18px; font-weight: 700; color: var(--gold);">₹${amountFormatted}</span>
-                        ${feesFormatted > 0 ? `<span style="font-size: 11px; color: var(--text-muted);">Fee + GST: ₹${feesFormatted.toLocaleString('en-IN')}</span>` : ''}
+                        <span class="rzp-amount-gold">₹${amountFormatted}</span>
+                        ${feesFormatted > 0 ? `<span class="rzp-sub-muted">Fee + GST: ₹${feesFormatted.toLocaleString('en-IN')}</span>` : ''}
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Payment Method</span>
-                        <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">${escapeHtml(methodDisplay)}</span>
-                        ${p.rrn ? `<span style="font-size: 11px; color: var(--text-muted); font-family: monospace;">RRN: ${escapeHtml(p.rrn)}</span>` : ''}
+                        <span class="rzp-val-primary-bold">${escapeHtml(methodDisplay)}</span>
+                        ${p.rrn ? `<span class="rzp-sub-mono">RRN: ${escapeHtml(p.rrn)}</span>` : ''}
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Customer / Contact</span>
-                        <span style="font-size: 13px; color: var(--text-primary);">${escapeHtml(p.email || p.contact || 'Guest')}</span>
-                        ${p.contact ? `<span style="font-size: 11px; color: var(--text-muted);"><a href="tel:${safeContactTel}" style="color: var(--gold); text-decoration: none;">📞 ${escapeHtml(p.contact)}</a></span>` : ''}
+                        <span class="rzp-val-primary">${escapeHtml(p.email || p.contact || 'Guest')}</span>
+                        ${p.contact ? `<span class="rzp-sub-muted"><a href="tel:${safeContactTel}" class="rzp-tel-link">📞 ${escapeHtml(p.contact)}</a></span>` : ''}
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Linked Order ID</span>
-                        <span style="font-size: 12px; font-family: monospace; color: var(--text-primary);">${safeLinkedOrder}</span>
-                        ${p.error_description ? `<span style="font-size: 11px; color: #EF5350;">Reason: ${escapeHtml(p.error_description)}</span>` : ''}
+                        <span class="rzp-val-mono-primary">${safeLinkedOrder}</span>
+                        ${p.error_description ? `<span class="rzp-err-reason">Reason: ${escapeHtml(p.error_description)}</span>` : ''}
                     </div>
                 </div>
 
@@ -2277,7 +2286,7 @@ function renderRazorpayPayments() {
                             </button>
                         ` : ''}
                         ${isCaptured ? `
-                            <button type="button" class="btn-danger-action btn-sm rzp-refund-btn" data-payment-id="${safePayId}" data-order-id="${safeLinkedOrderAttr}" style="background: rgba(229, 57, 53, 0.2); border: 1px solid #E53935; color: #FFCDD2;">
+                            <button type="button" class="btn-danger-action btn-sm rzp-refund-btn admin-refund-btn-soft" data-payment-id="${safePayId}" data-order-id="${safeLinkedOrderAttr}">
                                 <span>💸 Issue Refund</span>
                             </button>
                         ` : ''}
@@ -2372,9 +2381,9 @@ function renderRazorpaySettlements() {
         return `
             <div class="rzp-card" data-settlement-id="${safeSettleId}">
                 <div class="rzp-card-header">
-                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <span style="font-family: monospace; font-weight: 700; color: var(--gold); font-size: 14px;">${safeSettleId}</span>
-                        <span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(dateStr)}</span>
+                    <div class="rzp-card-id-row">
+                        <span class="rzp-mono-gold-id">${safeSettleId}</span>
+                        <span class="rzp-date-muted">${escapeHtml(dateStr)}</span>
                     </div>
                     <span class="status-badge ${statusClass}">${escapeHtml((s.status || 'PROCESSED').toUpperCase())}</span>
                 </div>
@@ -2382,20 +2391,20 @@ function renderRazorpaySettlements() {
                 <div class="rzp-card-grid">
                     <div class="order-info-column">
                         <span class="order-info-label">Net Settled Amount</span>
-                        <span style="font-size: 18px; font-weight: 700; color: var(--status-green);">₹${amountFormatted}</span>
-                        <span style="font-size: 11px; color: var(--text-muted);">Credited to Artpoure account</span>
+                        <span class="rzp-amount-green">₹${amountFormatted}</span>
+                        <span class="rzp-sub-muted">Credited to Artpoure account</span>
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Deductions (Fees & GST)</span>
-                        <span style="font-size: 13px; color: var(--text-primary);">Fees: ₹${feesFormatted}</span>
-                        <span style="font-size: 11px; color: var(--text-muted);">GST: ₹${taxFormatted}</span>
+                        <span class="rzp-val-primary">Fees: ₹${feesFormatted}</span>
+                        <span class="rzp-sub-muted">GST: ₹${taxFormatted}</span>
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Bank UTR Number</span>
-                        <div style="display: flex; align-items: center; gap: 6px; margin-top: 2px;">
-                            <span style="font-family: monospace; font-size: 13px; font-weight: 600; color: var(--text-primary);">${safeUtr || 'Pending Settlement'}</span>
+                        <div class="rzp-utr-row">
+                            <span class="rzp-utr-val">${safeUtr || 'Pending Settlement'}</span>
                             ${safeUtr ? `<button type="button" class="rzp-copy-btn copy-utr-btn" data-utr="${safeUtr}">Copy UTR</button>` : ''}
                         </div>
                     </div>
@@ -2441,10 +2450,10 @@ function renderRazorpayRefunds() {
         return `
             <div class="rzp-card" data-refund-id="${safeRefundId}">
                 <div class="rzp-card-header">
-                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <span style="font-family: monospace; font-weight: 700; color: #EF5350; font-size: 14px;">${safeRefundId}</span>
+                    <div class="rzp-card-id-row">
+                        <span class="rzp-mono-red-id">${safeRefundId}</span>
                         <button type="button" class="rzp-copy-btn copy-rfnd-btn" data-val="${safeRefundId}">Copy ID</button>
-                        <span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(dateStr)}</span>
+                        <span class="rzp-date-muted">${escapeHtml(dateStr)}</span>
                     </div>
                     <span class="status-badge ${statusClass}">${escapeHtml((r.status || 'PROCESSED').toUpperCase())}</span>
                 </div>
@@ -2452,19 +2461,19 @@ function renderRazorpayRefunds() {
                 <div class="rzp-card-grid">
                     <div class="order-info-column">
                         <span class="order-info-label">Refund Amount</span>
-                        <span style="font-size: 18px; font-weight: 700; color: #EF5350;">₹${amountFormatted}</span>
-                        ${r.speed_processed ? `<span style="font-size: 11px; color: var(--text-muted);">Speed: ${escapeHtml(r.speed_processed)}</span>` : ''}
+                        <span class="rzp-amount-red">₹${amountFormatted}</span>
+                        ${r.speed_processed ? `<span class="rzp-sub-muted">Speed: ${escapeHtml(r.speed_processed)}</span>` : ''}
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Associated Payment</span>
-                        <span style="font-size: 13px; font-family: monospace; color: var(--gold);">${escapeHtml(r.payment_id)}</span>
-                        ${r.rrn ? `<span style="font-size: 11px; color: var(--text-muted); font-family: monospace;">Bank ARN/RRN: ${escapeHtml(r.rrn)}</span>` : ''}
+                        <span class="rzp-val-mono-gold">${escapeHtml(r.payment_id)}</span>
+                        ${r.rrn ? `<span class="rzp-sub-mono">Bank ARN/RRN: ${escapeHtml(r.rrn)}</span>` : ''}
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Reason / Notes</span>
-                        <span style="font-size: 13px; color: var(--text-primary);">${escapeHtml(reason)}</span>
+                        <span class="rzp-val-primary">${escapeHtml(reason)}</span>
                     </div>
                 </div>
             </div>
@@ -2486,7 +2495,7 @@ function renderRazorpayLinks() {
     const list = el.rzpLinksList;
     if (!list) return;
 
-    const items = state.razorpayData.links || [];
+    const items = state.razorpayData.paymentLinks || [];
     if (items.length === 0) {
         if (el.rzpLinksEmptyState) el.rzpLinksEmptyState.style.display = 'block';
         list.innerHTML = '';
@@ -2520,9 +2529,9 @@ function renderRazorpayLinks() {
         return `
             <div class="rzp-card" data-link-id="${safeLinkId}">
                 <div class="rzp-card-header">
-                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <span style="font-family: monospace; font-weight: 700; color: var(--gold); font-size: 14px;">${safeLinkId}</span>
-                        <span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(dateStr)}</span>
+                    <div class="rzp-card-id-row">
+                        <span class="rzp-mono-gold-id">${safeLinkId}</span>
+                        <span class="rzp-date-muted">${escapeHtml(dateStr)}</span>
                     </div>
                     <span class="status-badge ${statusClass}">${escapeHtml((l.status || '').toUpperCase())}</span>
                 </div>
@@ -2530,30 +2539,30 @@ function renderRazorpayLinks() {
                 <div class="rzp-card-grid">
                     <div class="order-info-column">
                         <span class="order-info-label">Amount / Paid</span>
-                        <span style="font-size: 18px; font-weight: 700; color: var(--gold);">₹${amountFormatted}</span>
-                        <span style="font-size: 11px; color: var(--text-muted);">Paid: ₹${paidFormatted}</span>
+                        <span class="rzp-amount-gold">₹${amountFormatted}</span>
+                        <span class="rzp-sub-muted">Paid: ₹${paidFormatted}</span>
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Customer</span>
-                        <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">${escapeHtml(cust.name || 'Guest Client')}</span>
-                        ${cust.contact ? `<span style="font-size: 11px; color: var(--text-muted);"><a href="tel:${safeCustTel}" style="color: var(--gold); text-decoration: none;">📞 ${escapeHtml(cust.contact)}</a></span>` : ''}
+                        <span class="rzp-val-primary-bold">${escapeHtml(cust.name || 'Guest Client')}</span>
+                        ${cust.contact ? `<span class="rzp-sub-muted"><a href="tel:${safeCustTel}" class="rzp-tel-link">📞 ${escapeHtml(cust.contact)}</a></span>` : ''}
                     </div>
 
                     <div class="order-info-column">
                         <span class="order-info-label">Purpose / Description</span>
-                        <span style="font-size: 13px; color: var(--text-primary);">${escapeHtml(l.description || 'Bespoke Order')}</span>
-                        ${l.expire_by ? `<span style="font-size: 11px; color: var(--text-muted);">Expires: ${new Date(l.expire_by * 1000).toLocaleDateString('en-IN')}</span>` : ''}
+                        <span class="rzp-val-primary">${escapeHtml(l.description || 'Bespoke Order')}</span>
+                        ${l.expire_by ? `<span class="rzp-sub-muted">Expires: ${new Date(l.expire_by * 1000).toLocaleDateString('en-IN')}</span>` : ''}
                     </div>
                 </div>
 
                 <div class="rzp-card-actions">
-                    <input type="text" readonly value="${safeShortUrl}" style="background: var(--bg-deep); border: 1px solid var(--border-subtle); color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 12px; flex: 1; min-width: 160px; font-family: monospace;">
+                    <input type="text" readonly value="${safeShortUrl}" class="rzp-link-url-input">
                     <button type="button" class="btn-secondary-action btn-sm copy-link-url-btn" data-url="${safeShortUrl}">
                         <span>Copy Link</span>
                     </button>
                     ${rawPhone ? `
-                        <a href="https://wa.me/91${rawPhone}?text=${whatsappMsg}" target="_blank" rel="noopener noreferrer" class="btn-secondary-action btn-sm" style="color: #25D366; border-color: #25D366; text-decoration: none;">
+                        <a href="https://wa.me/91${rawPhone}?text=${whatsappMsg}" target="_blank" rel="noopener noreferrer" class="btn-secondary-action btn-sm rzp-whatsapp-btn">
                             <span>💬 WhatsApp</span>
                         </a>
                     ` : ''}
@@ -2867,20 +2876,20 @@ function renderWaitlistList() {
 
                 <div class="waitlist-detail-row">
                     <span class="waitlist-detail-label">Client Contact</span>
-                    <span class="waitlist-detail-value" style="font-weight: 600; color: var(--gold);">
+                    <span class="waitlist-detail-value waitlist-contact-val">
                         ${isPhone ? `<a href="tel:${phone10}">📞 ${safeContact}</a>` : (isEmail ? `<a href="mailto:${safeContact}">✉ ${safeContact}</a>` : safeContact)}
                     </span>
                 </div>
 
                 <div class="waitlist-detail-row">
                     <span class="waitlist-detail-label">Requested On</span>
-                    <span class="waitlist-detail-value" style="font-size: 11px; color: var(--text-muted);">${escapeHtml(createdDateStr)}</span>
+                    <span class="waitlist-detail-value waitlist-sub-muted">${escapeHtml(createdDateStr)}</span>
                 </div>
 
                 ${item.userId ? `
                 <div class="waitlist-detail-row">
                     <span class="waitlist-detail-label">User ID</span>
-                    <span class="waitlist-detail-value" style="font-size: 11px; font-family: monospace; color: var(--text-muted);">${escapeHtml(item.userId)}</span>
+                    <span class="waitlist-detail-value waitlist-uid-mono">${escapeHtml(item.userId)}</span>
                 </div>
                 ` : ''}
 

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ARTPOURE • Haute Ethnic Editorial</title>
     <meta name="description" content="Artpoure bespoke handwoven Banarasi, Kanjeevaram silk sarees & couture ethnic wear.">
-    <link rel="stylesheet" href="style.css?v=20261214d">
+    <link rel="stylesheet" href="style.css?v=20261214e">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>">
     <!-- Leaflet Interactive Map SDK -->
@@ -67,7 +67,7 @@
                 <div class="location-left">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
                     <span class="location-label">Delivering to</span>
-                    <span style="opacity: 0.5;">•</span>
+                    <span class="location-sep">•</span>
                     <span class="location-value" id="currentAddress">289, Horamavu, Bengaluru</span>
                 </div>
                 <div class="location-change-tag">
@@ -126,7 +126,7 @@
         <section class="hero-showcase">
             <div class="hero-card" id="heroCard">
                 <div class="hero-top-meta">
-                    <span><span style="color: var(--accent-gold); margin-right: 4px;">●</span> NEW ARRIVALS • 2026 EDITORIAL</span>
+                    <span><span class="hero-live-dot">●</span> NEW ARRIVALS • 2026 EDITORIAL</span>
                     <span id="heroPageCounter">01 / 04</span>
                 </div>
                 <div class="hero-image-wrap">
@@ -219,7 +219,7 @@
     </main>
 
     <!-- ArtClusive Dedicated Page (Haute Atelier & Bespoke Vault) -->
-    <section class="artclusive-page" id="artclusivePage" style="display: none;">
+    <section class="artclusive-page u-hidden" id="artclusivePage">
         <!-- Atelier Hero Statement -->
         <div class="atelier-hero-card">
             <div class="atelier-badge">
@@ -286,18 +286,18 @@
                 <div class="form-group">
                     <label>Your Full Name *</label>
                     <input type="text" id="consultName" placeholder="e.g. Radhika Sharma" required>
-                    <span class="field-error" id="consultNameError" style="display: none; color: #ff5252; font-size: 11px; margin-top: 4px;">Full name is compulsory</span>
+                    <span class="field-error consult-field-error u-hidden" id="consultNameError">Full name is compulsory</span>
                 </div>
                 <div class="form-group">
                     <label>Phone Number *</label>
                     <input type="tel" id="consultPhone" placeholder="e.g. 7003248681" maxlength="10" required>
-                    <span class="field-error" id="consultPhoneError" style="display: none; color: #ff5252; font-size: 11px; margin-top: 4px;">Please enter a valid 10-digit mobile number (without +91)</span>
+                    <span class="field-error consult-field-error u-hidden" id="consultPhoneError">Please enter a valid 10-digit mobile number (without +91)</span>
                 </div>
                 <div class="form-group">
                     <label>Preferred Consultation Date *</label>
                     <input type="date" id="consultDate" required>
-                    <span class="field-error" id="consultDateError" style="display: none; color: #ff5252; font-size: 11px; margin-top: 4px;">Please select a preferred date</span>
-                    <div class="quick-date-chips" style="display: flex; gap: 8px; margin-top: 6px;">
+                    <span class="field-error consult-field-error u-hidden" id="consultDateError">Please select a preferred date</span>
+                    <div class="quick-date-chips">
                         <button type="button" class="quick-date-pill" id="chipDateTomorrow">Tomorrow</button>
                         <button type="button" class="quick-date-pill" id="chipDateTwoDays">In 2 Days</button>
                     </div>
@@ -309,12 +309,12 @@
                 <button class="consultation-submit-btn" id="submitConsultationBtn">CONFIRM CONSULTATION</button>
 
                 <!-- Bespoke Hand-Painted Commission Deposit Helper -->
-                <div class="bespoke-commission-helper" style="margin-top: 18px; padding: 14px; border: 1px dashed var(--accent-gold); border-radius: 12px; background: rgba(92, 64, 51, 0.08); text-align: center;">
-                    <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.8px; color: var(--accent-gold); margin-bottom: 4px;">BESPOKE COMMISSION ADVANCE TOKEN</div>
-                    <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.4; margin-bottom: 10px;">For direct custom hand-painted commissions outside standard bag checkout, deposit token via verified Razorpay portal.</div>
-                    <div style="display: flex; gap: 8px; justify-content: center; align-items: center;">
-                        <input type="number" id="bespokeTokenAmount" value="5000" min="1000" step="500" style="width: 90px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 11px; font-weight: 700; text-align: center; background: var(--surface);">
-                        <a href="https://razorpay.me/@shibmalyaananya/5000" id="bespokePayLink" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #5C4033; color: #ffffff; border-radius: 16px; font-size: 11px; font-weight: 700; text-decoration: none;">
+                <div class="bespoke-commission-helper">
+                    <div class="bespoke-helper-title">BESPOKE COMMISSION ADVANCE TOKEN</div>
+                    <div class="bespoke-helper-desc">For direct custom hand-painted commissions outside standard bag checkout, deposit token via verified Razorpay portal.</div>
+                    <div class="bespoke-helper-row">
+                        <input type="number" id="bespokeTokenAmount" value="5000" min="1000" step="500" class="bespoke-token-input">
+                        <a href="https://razorpay.me/@shibmalyaananya/5000" id="bespokePayLink" target="_blank" rel="noopener noreferrer" class="bespoke-pay-link">
                             <span>PAY VIA RAZORPAY.ME</span>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
                         </a>
@@ -325,7 +325,7 @@
     </div>
 
     <!-- Full Editorial Product Detail Page (Mirrors Android ProductDetailScreen) -->
-    <div class="editorial-detail-overlay" id="editorialDetailPage" style="display: none;">
+    <div class="editorial-detail-overlay u-hidden" id="editorialDetailPage">
         <!-- Pinned Top Nav -->
         <div class="editorial-nav-bar">
             <button class="editorial-icon-btn" id="closeEditorialBtn" aria-label="Back">
@@ -363,7 +363,7 @@
                 <!-- Stock Scarcity & Live Viewer Presence Row -->
                 <div class="editorial-stock-presence-row" id="editorialStockPresenceRow">
                     <div class="editorial-scarcity-indicator" id="editorialScarcityIndicator"></div>
-                    <div class="editorial-live-viewers-pill" id="editorialLiveViewersPill" style="display: none;">
+                    <div class="editorial-live-viewers-pill u-hidden" id="editorialLiveViewersPill">
                         <span class="live-pulse-dot"></span>
                         <span class="live-viewers-text" id="editorialLiveViewersText">2 clients viewing this piece now</span>
                     </div>
@@ -441,7 +441,7 @@
                 <!-- Dynamically rendered cart items -->
             </div>
             <div class="drawer-footer">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 16px; font-weight: 700;">
+                <div class="drawer-total-row">
                     <span>TOTAL</span>
                     <span id="cartTotalSum">₹0</span>
                 </div>
@@ -451,7 +451,7 @@
     </div>
 
     <!-- Dedicated Checkout Screen (1:1 with Android CheckoutScreen.kt) -->
-    <section class="checkout-page" id="checkoutPage" style="display: none;">
+    <section class="checkout-page u-hidden" id="checkoutPage">
         <div class="checkout-header-bar">
             <button class="icon-btn checkout-back-btn" id="checkoutBackBtn" title="Back to Store">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
@@ -464,7 +464,7 @@
         </div>
 
         <!-- Empty Cart Notice in Checkout -->
-        <div class="checkout-empty-state" id="checkoutEmptyState" style="display: none;">
+        <div class="checkout-empty-state u-hidden" id="checkoutEmptyState">
             <div class="checkout-empty-icon">🛍️</div>
             <h2>YOUR SHOPPING BAG IS EMPTY</h2>
             <p>Select an exquisite handwoven Banarasi or Kanjeevaram masterpiece from our collection to complete your checkout.</p>
@@ -477,7 +477,7 @@
                 <!-- Address Section -->
                 <div class="checkout-card">
                     <div class="checkout-card-header">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="color: var(--accent-gold); flex-shrink: 0;"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" class="checkout-header-pin"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
                         <h2>SHIPPING ADDRESS</h2>
                         <div class="checkout-address-actions">
                             <button type="button" class="checkout-addr-pill" id="checkoutSavedAddrBtn">SAVED</button>
@@ -499,7 +499,7 @@
                         </div>
                     </div>
 
-                    <div class="checkout-section-sub" style="margin-top: 16px;">DELIVERY ADDRESS</div>
+                    <div class="checkout-section-sub checkout-address-sub">DELIVERY ADDRESS</div>
                     <div class="form-row">
                         <div class="form-group flex-1">
                             <label>House / Flat Number *</label>
@@ -539,9 +539,9 @@
                 </div>
 
                 <!-- Payment Method Section -->
-                <div class="checkout-card" style="margin-top: 20px;">
+                <div class="checkout-card checkout-payment-card">
                     <div class="checkout-card-header">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-gold);"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="checkout-header-pin"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
                         <h2>PAYMENT METHOD</h2>
                     </div>
 
@@ -592,7 +592,7 @@
                         <input type="text" id="checkoutPromoInput" placeholder="Enter Promo Code (e.g. FIRST10)">
                         <button type="button" id="checkoutPromoBtn">APPLY</button>
                     </div>
-                    <div class="promo-feedback" id="promoFeedback" style="display: none;"></div>
+                    <div class="promo-feedback u-hidden" id="promoFeedback"></div>
 
                     <!-- Breakdown -->
                     <div class="checkout-pricing-breakdown">
@@ -600,7 +600,7 @@
                             <span>Items Total</span>
                             <span id="summarySubtotal">₹0</span>
                         </div>
-                        <div class="breakdown-row discount-row" id="summaryDiscountRow" style="display: none;">
+                        <div class="breakdown-row discount-row u-hidden" id="summaryDiscountRow">
                             <span>Discount (<span id="summaryPromoLabel">FIRST10</span>)</span>
                             <span id="summaryDiscount">-₹0</span>
                         </div>
@@ -613,9 +613,9 @@
                             <span>FINAL TOTAL</span>
                             <span id="summaryGrandTotal">₹0</span>
                         </div>
-                        <div class="breakdown-row cod-breakdown-row" id="summaryCodRow" style="display: none; padding-top: 6px; font-size: 11px; color: var(--gold-light);">
+                        <div class="breakdown-row cod-breakdown-row u-hidden" id="summaryCodRow">
                             <span>Balance Due on Delivery</span>
-                            <span id="summaryCodBalance" style="font-weight: 700; color: #fff;">₹0</span>
+                            <span id="summaryCodBalance" class="summary-cod-balance">₹0</span>
                         </div>
                     </div>
 
@@ -632,7 +632,7 @@
     </section>
 
     <!-- Luxury Order Confirmed Success Modal -->
-    <div class="order-success-modal-overlay" id="orderSuccessModal" style="display: none;">
+    <div class="order-success-modal-overlay u-hidden" id="orderSuccessModal">
         <div class="order-success-modal">
             <div class="success-icon-wrap">
                 <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
@@ -674,7 +674,7 @@
             </div>
 
             <!-- Orders Tab Content -->
-            <div class="history-tab-content" id="tabOrdersContent" style="display: none;">
+            <div class="history-tab-content u-hidden" id="tabOrdersContent">
                 <div id="ordersList" class="history-items-list">
                     <!-- Populated dynamically -->
                 </div>
@@ -687,7 +687,7 @@
         <div class="address-modal">
             <div class="address-modal-header">
                 <div class="address-header-title">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="color: var(--accent-gold); flex-shrink: 0;"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" class="address-header-pin"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
                     <div>
                         <h3>DELIVERY ADDRESS</h3>
                         <p class="address-header-sub">Select delivery point, fetch live GPS location, or add new</p>
@@ -706,7 +706,7 @@
                         <div>
                             <div class="gps-title-row">
                                 <span class="gps-title">USE CURRENT LOCATION</span>
-                                <span class="gps-badge" id="gpsActiveBadge" style="display: none;">LIVE GPS</span>
+                                <span class="gps-badge u-hidden" id="gpsActiveBadge">LIVE GPS</span>
                             </div>
                             <div class="gps-sub" id="gpsStatusText">Detect live geolocation using device GPS</div>
                         </div>
@@ -727,7 +727,7 @@
                             <div class="gps-sub">Pinpoint exact live location on interactive map</div>
                         </div>
                     </div>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--antique-gold);"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="address-map-chevron"><polyline points="9 18 15 12 9 6"></polyline></svg>
                 </div>
 
                 <!-- 3. Section Header: Saved Addresses -->
@@ -737,7 +737,7 @@
                 </div>
 
                 <!-- Inline New Address Form (Hidden by default, toggled via + ADD NEW) -->
-                <div class="add-address-form" id="newAddressForm" style="display: none;">
+                <div class="add-address-form u-hidden" id="newAddressForm">
                     <div class="form-row">
                         <div class="form-group flex-1">
                             <label>Address Label</label>
@@ -809,11 +809,11 @@
                 <div class="map-search-box">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="map-search-icon"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     <input type="text" id="mapSearchInput" placeholder="Search an area, landmark, or address..." autocomplete="off">
-                    <span class="map-search-spinner" id="mapSearchSpinner" style="display: none;"></span>
-                    <button type="button" class="map-search-clear" id="mapSearchClearBtn" title="Clear search" style="display: none;">✕</button>
+                    <span class="map-search-spinner u-hidden" id="mapSearchSpinner"></span>
+                    <button type="button" class="map-search-clear u-hidden" id="mapSearchClearBtn" title="Clear search">✕</button>
                 </div>
             </div>
-            <div class="map-suggestions-dropdown" id="mapSuggestionsList" style="display: none;"></div>
+            <div class="map-suggestions-dropdown u-hidden" id="mapSuggestionsList"></div>
         </div>
 
         <!-- Bottom Floating Controls: Current Location Pill + Address Confirmation Card -->
@@ -833,7 +833,7 @@
                         <div class="map-resolved-sub" id="mapResolvedSubtitle">Drag map or search to pinpoint your delivery address</div>
                     </div>
                 </div>
-                <div class="map-distance-pill" id="mapDistanceAlert" style="display: none;"></div>
+                <div class="map-distance-pill u-hidden" id="mapDistanceAlert"></div>
                 <button type="button" class="map-confirm-btn" id="confirmMapLocationBtn">CONFIRM &amp; PROCEED</button>
             </div>
         </div>
@@ -855,14 +855,14 @@
                 <!-- 1. USER IDENTITY CARD (1:1 with Android) -->
                 <div class="profile-card profile-user-card">
                     <div class="profile-avatar-wrapper" id="profileAvatarWrapper" title="Click to upload profile picture">
-                        <img id="profileAvatarImg" src="" alt="Avatar" style="display: none;">
+                        <img id="profileAvatarImg" src="" alt="Avatar" class="u-hidden">
                         <div class="profile-avatar-fallback" id="profileAvatarFallback">
                             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                         </div>
                         <div class="profile-camera-badge" title="Change photo">
                             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
                         </div>
-                        <input type="file" id="profileAvatarInput" accept="image/*" style="display: none;">
+                        <input type="file" id="profileAvatarInput" accept="image/*" class="u-hidden">
                     </div>
 
                     <div class="profile-user-info">
@@ -1066,7 +1066,7 @@
     </div>
 
     <!-- Atelier Waitlist Notify Me Modal (matching Android HomeScreen) -->
-    <div class="waitlist-modal-overlay" id="waitlistModalOverlay" style="display: none;">
+    <div class="waitlist-modal-overlay u-hidden" id="waitlistModalOverlay">
         <div class="waitlist-modal">
             <!-- Form View -->
             <div id="waitlistFormView">
@@ -1085,7 +1085,7 @@
                     <div class="form-group">
                         <label for="waitlistContact">WhatsApp Number or Email *</label>
                         <input type="text" id="waitlistContact" placeholder="e.g. 7003248681 or name@artpoure.in" required>
-                        <span class="field-error" id="waitlistContactError" style="display: none; color: #ff5252; font-size: 11px; margin-top: 4px;"></span>
+                        <span class="field-error consult-field-error u-hidden" id="waitlistContactError"></span>
                     </div>
                     <div class="waitlist-actions">
                         <button type="button" class="waitlist-cancel-btn" id="cancelWaitlistBtn">CANCEL</button>
@@ -1095,17 +1095,17 @@
             </div>
 
             <!-- Success Confirmation View -->
-            <div id="waitlistSuccessView" style="display: none; text-align: center;">
+            <div id="waitlistSuccessView" class="waitlist-success-view u-hidden">
                 <div class="waitlist-success-badge">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="20 6 9 17 4 12"></polyline>
                     </svg>
                 </div>
-                <h3 class="waitlist-title" style="margin-top: 8px;">YOU'RE ON THE PRIORITY LIST</h3>
-                <p class="waitlist-desc" id="waitlistSuccessMessage" style="margin-bottom: 22px; line-height: 1.6;">
+                <h3 class="waitlist-title waitlist-success-title">YOU'RE ON THE PRIORITY LIST</h3>
+                <p class="waitlist-desc waitlist-success-copy" id="waitlistSuccessMessage">
                     We've reserved your priority alert for this category. We will notify you the moment the collection arrives.
                 </p>
-                <button type="button" class="waitlist-submit-btn" id="waitlistDoneBtn" style="width: 100%;">DONE</button>
+                <button type="button" class="waitlist-submit-btn waitlist-done-btn" id="waitlistDoneBtn">DONE</button>
             </div>
         </div>
     </div>
@@ -1138,7 +1138,7 @@
                     <label for="welcomePasswordInput">PASSWORD</label>
                     <input type="password" id="welcomePasswordInput" placeholder="Minimum 6 characters" autocomplete="current-password" minlength="6" required>
                 </div>
-                <div class="welcome-auth-error" id="welcomeAuthError" role="alert" style="display: none;"></div>
+                <div class="welcome-auth-error u-hidden" id="welcomeAuthError" role="alert"></div>
                 <button type="submit" class="welcome-primary-btn" id="welcomeEmailSubmitBtn">SIGN IN</button>
             </form>
 
@@ -1173,6 +1173,6 @@
     <canvas id="starburstCanvas" class="starburst-canvas"></canvas>
 
     <!-- Modular Application Logic -->
-    <script type="module" src="app.js?v=20261214d"></script>
+    <script type="module" src="app.js?v=20261214e"></script>
 </body>
 </html>

@@ -5148,6 +5148,497 @@ html.embedded-view .policy-container {
     cursor: not-allowed;
 }
 
+/* ==========================================================================
+   EXTERNALIZED UTILITY, STOREFRONT, POLICY & RAZORPAY STYLES (Strict CSP)
+   ========================================================================== */
+.location-sep {
+    opacity: 0.5;
+}
+
+.hero-live-dot {
+    color: var(--accent-gold);
+    margin-right: 4px;
+}
+
+.consult-field-error {
+    color: #ff5252;
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.quick-date-chips {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.bespoke-commission-helper {
+    margin-top: 18px;
+    padding: 14px;
+    border: 1px dashed var(--accent-gold);
+    border-radius: 12px;
+    background: rgba(92, 64, 51, 0.08);
+    text-align: center;
+}
+
+.bespoke-helper-title {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    color: var(--accent-gold);
+    margin-bottom: 4px;
+}
+
+.bespoke-helper-desc {
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+    margin-bottom: 10px;
+}
+
+.bespoke-helper-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+}
+
+.bespoke-token-input {
+    width: 90px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    background: var(--surface);
+    color: var(--text-primary);
+}
+
+.bespoke-pay-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    background: #5C4033;
+    color: #ffffff;
+    border-radius: 16px;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.drawer-total-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    font-weight: 700;
+}
+
+.checkout-header-pin {
+    color: var(--accent-gold);
+    flex-shrink: 0;
+}
+
+.checkout-address-sub {
+    margin-top: 16px;
+}
+
+.checkout-payment-card {
+    margin-top: 20px;
+}
+
+.cod-breakdown-row {
+    padding-top: 6px;
+    font-size: 11px;
+    color: var(--gold-light);
+}
+
+.summary-cod-balance {
+    font-weight: 700;
+    color: #fff;
+}
+
+.address-header-pin {
+    color: var(--accent-gold);
+    flex-shrink: 0;
+}
+
+.address-map-chevron {
+    color: var(--antique-gold);
+}
+
+.waitlist-success-view {
+    text-align: center;
+}
+
+.waitlist-success-title {
+    margin-top: 8px;
+}
+
+.waitlist-success-copy {
+    margin-bottom: 22px;
+    line-height: 1.6;
+}
+
+.waitlist-done-btn {
+    width: 100%;
+}
+
+/* Dynamic JS Catalog / Cart / Order / Coming Soon Templates */
+.coming-soon-card {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    margin: 20px 0;
+}
+
+.coming-soon-sparkle {
+    font-size: 28px;
+    color: var(--accent-gold);
+    margin-bottom: 12px;
+}
+
+.coming-soon-tag {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: var(--accent-gold);
+    margin-bottom: 6px;
+}
+
+.coming-soon-title {
+    font-family: var(--font-cinzel);
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+}
+
+.coming-soon-desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+    max-width: 400px;
+    margin: 0 auto 24px;
+    line-height: 1.6;
+}
+
+.coming-soon-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    max-width: 520px;
+    margin: 0 auto;
+}
+
+.cart-empty-msg {
+    text-align: center;
+    padding: 40px 10px;
+    color: var(--text-secondary);
+}
+
+.cart-empty-title {
+    font-family: var(--font-cinzel);
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+
+.cart-empty-sub {
+    font-size: 11px;
+}
+
+.cart-item-variant-sub {
+    font-size: 10px;
+    color: var(--text-secondary);
+}
+
+.cart-qty-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 6px;
+}
+
+.cart-qty-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    width: 22px;
+    height: 22px;
+    cursor: pointer;
+    color: var(--text-primary);
+}
+
+.cart-qty-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.3;
+}
+
+.cart-qty-val {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.checkout-no-items {
+    font-size: 11px;
+    color: var(--text-secondary);
+    padding: 12px 0;
+}
+
+.order-meta-receiver {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--accent-gold);
+}
+
+.order-meta-addr {
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.order-meta-total {
+    margin-top: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.order-meta-advance {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #43A047;
+}
+
+.order-meta-balance {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold-light);
+}
+
+.order-method-badge {
+    font-weight: 600;
+}
+
+.order-method-badge.partial {
+    color: #43A047;
+}
+
+.order-history-balance {
+    color: var(--accent-gold);
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+/* Policy Pages Utility Classes */
+.policy-header-spacer {
+    width: 80px;
+}
+
+.policy-highlight-title {
+    color: var(--accent-gold);
+    display: block;
+    margin-bottom: 6px;
+}
+
+.policy-highlight-copy {
+    font-size: 13px;
+    color: var(--text-primary);
+    line-height: 1.6;
+}
+
+.policy-gold-link {
+    color: var(--accent-gold);
+}
+
+.policy-bold-link {
+    font-weight: 700;
+}
+
+.policy-no-underline {
+    text-decoration: none;
+}
+
+.policy-plain-link {
+    color: var(--text-primary);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.policy-shipping-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.policy-shipping-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.policy-shipping-row-border {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+}
+
+.policy-shipping-row-pad {
+    padding-top: 4px;
+}
+
+.policy-shipping-label {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.policy-shipping-val-gold {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--accent-gold);
+    letter-spacing: 1px;
+}
+
+.policy-shipping-val-primary {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.policy-contact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.policy-contact-card {
+    margin-bottom: 0;
+}
+
+.policy-contact-icon {
+    font-size: 24px;
+    margin-bottom: 8px;
+}
+
+.policy-contact-heading {
+    font-size: 16px;
+    margin-bottom: 6px;
+}
+
+.policy-contact-desc {
+    font-size: 12.5px;
+    margin-bottom: 12px;
+}
+
+.policy-contact-link {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent-gold);
+    text-decoration: none;
+}
+
+.policy-contact-links-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.policy-contact-link-secondary {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-decoration: none;
+}
+
+.policy-contact-location {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.policy-cta-wrap {
+    margin-top: 14px;
+}
+
+.policy-cta-btn {
+    display: inline-block;
+    padding: 10px 20px;
+    background: var(--accent-gold);
+    color: #141312;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-decoration: none;
+}
+
+/* Razorpay Checkout Container Styles (Replaces injected inline stylesheet under strict CSP) */
+@keyframes rzp-rot {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.razorpay-container {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: rgba(0, 0, 0, 0.54);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.razorpay-container > iframe,
+.razorpay-checkout-frame {
+    width: 100%;
+    min-height: 100%;
+    border: none;
+}
+
+.razorpay-checkout-frame.razorpay-mobile-layout {
+    max-width: 450px;
+    height: 90vh;
+    min-height: 0;
+    max-height: 900px;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+@media (max-width: 450px) {
+    .razorpay-checkout-frame.razorpay-mobile-layout {
+        max-width: 100%;
+        width: 100%;
+        height: 100%;
+        max-height: 100%;
+        top: 0;
+        left: 0;
+        transform: none;
+        border-radius: 0;
+    }
+}
+
+/* Universal initial hidden helper (CSSOM el.style.display cleanly overrides this) */
+.u-hidden {
+    display: none;
+}
+
+
 
 
 

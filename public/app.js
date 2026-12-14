@@ -73,6 +73,14 @@ function safeHex(val, fallback = '#2A2825') {
     return /^#[0-9A-Fa-f]{3,8}$/.test(trimmed) ? trimmed : fallback;
 }
 
+function applyDataBackgrounds(root = document) {
+    if (!root) return;
+    root.querySelectorAll('[data-bg]').forEach((node) => {
+        const bg = safeHex(node.getAttribute('data-bg'), '');
+        if (bg) node.style.backgroundColor = bg;
+    });
+}
+
 document.addEventListener('click', async (e) => {
     if (e.target && e.target.closest('#guestBtn, .btn-guest')) {
         try {
@@ -765,7 +773,7 @@ function renderCuratedPicks() {
 
         return `
             <div class="curated-rail-card ${isSoldOut ? 'curated-card-sold-out' : ''}" data-curated-id="${safeProdId}" title="${safeFullName}">
-                <div class="curated-card-media" style="background-color: ${safeCanvas};">
+                <div class="curated-card-media" data-bg="${safeCanvas}">
                     <img src="${safeImg}" class="${isSoldOut ? 'card-img-dimmed' : ''}" alt="${safeFullName}" loading="lazy">
                     <div class="curated-badge-pill ${isArtclusive ? 'gold-badge' : ''}">${badgeLabel}</div>
                     ${isSoldOut ? `<div class="curated-out-of-stock-badge">OUT OF STOCK</div>` : ''}
@@ -781,6 +789,7 @@ function renderCuratedPicks() {
             </div>
         `;
     }).join('');
+    applyDataBackgrounds(rail);
 
     rail.querySelectorAll('.curated-rail-card').forEach(card => {
         card.addEventListener('click', () => {
@@ -1017,14 +1026,14 @@ function renderCatalog() {
         const safeCatDisplay = escapeHtml(String(catName || '').replace('-', ' ').toUpperCase());
         const safeCatAttr = escapeHtml(catName);
         elements.productGrid.innerHTML = `
-            <div class="coming-soon-card" style="grid-column: 1 / -1; text-align: center; padding: 60px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; margin: 20px 0;">
-                <div style="font-size: 28px; color: var(--accent-gold); margin-bottom: 12px;">✦</div>
-                <div style="font-size: 11px; font-weight: 800; letter-spacing: 2px; color: var(--accent-gold); margin-bottom: 6px;">ARTPOURE ATELIER</div>
-                <h2 style="font-family: var(--font-cinzel); font-size: 22px; font-weight: 800; color: var(--text-primary); letter-spacing: 1.5px; margin-bottom: 10px;">COMING SOON</h2>
-                <p style="font-size: 13px; color: var(--text-secondary); max-width: 400px; margin: 0 auto 24px; line-height: 1.6;">
+            <div class="coming-soon-card">
+                <div class="coming-soon-sparkle">✦</div>
+                <div class="coming-soon-tag">ARTPOURE ATELIER</div>
+                <h2 class="coming-soon-title">COMING SOON</h2>
+                <p class="coming-soon-desc">
                     We are currently curating handloom masterweaves and bespoke heirlooms for <strong>${safeCatDisplay}</strong>.
                 </p>
-                <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; max-width: 520px; margin: 0 auto;">
+                <div class="coming-soon-actions">
                     <button class="empty-action-btn empty-btn-gold" id="btnEmptyWaitlist" data-category="${safeCatAttr}" type="button">
                         ✦ NOTIFY ME ON LAUNCH
                     </button>
@@ -1069,7 +1078,7 @@ function renderCatalog() {
 
         return `
             <article class="product-card ${isSoldOut ? 'product-card-sold-out' : ''}" data-id="${safeProdId}">
-                <div class="card-image-box" style="background-color: ${safeCanvas};">
+                <div class="card-image-box" data-bg="${safeCanvas}">
                     <img class="product-card-img ${isCutout ? 'card-img-cutout' : ''} ${isSoldOut ? 'card-img-dimmed' : ''}" src="${safeImg}" alt="${safeFullName}">
                     ${isSoldOut ? `<div class="card-out-of-stock-badge">OUT OF STOCK</div>` : ''}
                     <button class="wishlist-btn ${isWishlisted ? 'active' : ''}" data-wishlist-id="${safeProdId}" title="Save to Wishlist">
@@ -1088,7 +1097,7 @@ function renderCatalog() {
                             <div class="swatch-group">
                                 ${product.variants.map((v, i) => `
                                     <div class="swatch-dot ${i === activeIdx ? 'active' : ''}"
-                                         style="background-color: ${safeHex(v.swatchHex, '#1A1A1A')};"
+                                         data-bg="${safeHex(v.swatchHex, '#1A1A1A')}"
                                          data-product-id="${safeProdId}"
                                          data-variant-idx="${i}"
                                          title="${escapeHtml(v.colorName)}"></div>
@@ -1111,6 +1120,7 @@ function renderCatalog() {
             </article>
         `;
     }).join('');
+    applyDataBackgrounds(elements.productGrid);
 
     attachCardEventListeners();
 }
@@ -1272,9 +1282,9 @@ function closeCartDrawer() {
 function renderCartDrawer() {
     if (state.cart.length === 0) {
         elements.cartItemsList.innerHTML = `
-            <div style="text-align: center; padding: 40px 10px; color: var(--text-secondary);">
-                <p style="font-family: var(--font-cinzel); font-size: 14px; margin-bottom: 6px;">YOUR BAG IS EMPTY</p>
-                <p style="font-size: 11px;">Explore our handcrafted Banarasi & Kanjeevaram weaves.</p>
+            <div class="cart-empty-msg">
+                <p class="cart-empty-title">YOUR BAG IS EMPTY</p>
+                <p class="cart-empty-sub">Explore our handcrafted Banarasi &amp; Kanjeevaram weaves.</p>
             </div>
         `;
         elements.cartTotalSum.textContent = "₹0";
@@ -1306,13 +1316,13 @@ function renderCartDrawer() {
                 <img src="${safeUrl(item.variant.imageUrl)}" class="cart-item-img ${isOutOfStock ? 'card-img-dimmed' : ''}" alt="${escapeHtml(item.product.fullName)}">
                 <div class="cart-item-info">
                     <p class="cart-item-title">${escapeHtml(item.product.editorialTitle)}</p>
-                    <p style="font-size: 10px; color: var(--text-secondary);">${escapeHtml(item.variant.colorName)}</p>
+                    <p class="cart-item-variant-sub">${escapeHtml(item.variant.colorName)}</p>
                     ${isOutOfStock ? `<div class="cart-item-stock-warning">OUT OF STOCK — Remove to continue</div>` : ''}
                     <p class="cart-item-price">₹${itemTotal.toLocaleString('en-IN')}</p>
-                    <div style="display: flex; gap: 8px; align-items: center; margin-top: 6px;">
-                        <button class="cart-qty-btn" data-index="${index}" data-delta="-1" style="background: var(--surface); border: 1px solid var(--border); border-radius: 4px; width: 22px; height: 22px; cursor: pointer;">-</button>
-                        <span style="font-size: 12px; font-weight: 700;">${item.quantity}</span>
-                        <button class="cart-qty-btn" data-index="${index}" data-delta="1" ${isOutOfStock || item.quantity >= maxStock ? 'disabled style="background: var(--surface); border: 1px solid var(--border); border-radius: 4px; width: 22px; height: 22px; cursor: not-allowed; opacity: 0.3;"' : 'style="background: var(--surface); border: 1px solid var(--border); border-radius: 4px; width: 22px; height: 22px; cursor: pointer;"'}>+</button>
+                    <div class="cart-qty-row">
+                        <button class="cart-qty-btn" data-index="${index}" data-delta="-1">-</button>
+                        <span class="cart-qty-val">${item.quantity}</span>
+                        <button class="cart-qty-btn" data-index="${index}" data-delta="1" ${isOutOfStock || item.quantity >= maxStock ? 'disabled' : ''}>+</button>
                     </div>
                 </div>
             </div>
@@ -2760,7 +2770,7 @@ function renderCheckoutSummary() {
     if (elements.checkoutItemPreviews) {
         if (state.cart.length === 0) {
             elements.checkoutItemPreviews.innerHTML = `
-                <div style="font-size: 11px; color: var(--text-secondary); padding: 12px 0;">No items in bag.</div>
+                <div class="checkout-no-items">No items in bag.</div>
             `;
         } else {
             elements.checkoutItemPreviews.innerHTML = state.cart.map(item => {
@@ -2967,21 +2977,21 @@ function handleOrderSuccessDisplay(orderId, paymentMethod, grandTotal, receiverN
     if (elements.orderSuccessMeta) {
         const methodLabel = isPartialCod ? 'Partial COD (Advance Token Paid)' : (isCod ? 'Cash on Delivery' : 'Prepaid Online');
         elements.orderSuccessMeta.innerHTML = `
-            <div style="font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--accent-gold);">
+            <div class="order-meta-receiver">
                 DELIVERING TO: ${escapeHtml(receiverName)} (${escapeHtml(receiverPhone)})
             </div>
-            <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.5;">
+            <div class="order-meta-addr">
                 ${escapeHtml(addressObj.fullDisplay)}
             </div>
-            <div style="margin-top: 10px; font-size: 12px; font-weight: 700; color: var(--text-primary);">
+            <div class="order-meta-total">
                 TOTAL AMOUNT: ₹${Number(grandTotal || 0).toLocaleString('en-IN')} (${escapeHtml(methodLabel)})
             </div>
             ${isPartialCod ? `
-            <div style="margin-top: 4px; font-size: 12px; font-weight: 700; color: #43A047;">
+            <div class="order-meta-advance">
                 ADVANCE TOKEN PAID: ₹${Number(advancePaid || 0).toLocaleString('en-IN')} (Confirmed via Razorpay)
             </div>` : ''}
             ${isCod && balanceDue !== undefined && balanceDue > 0 ? `
-            <div style="margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--gold-light);">
+            <div class="order-meta-balance">
                 BALANCE DUE ON DELIVERY: ₹${Number(balanceDue || 0).toLocaleString('en-IN')} (Cash / UPI)
             </div>` : ''}
         `;
@@ -3463,7 +3473,7 @@ function renderVaultPieces() {
         const safeId = escapeHtml(item.id);
         return `
             <div class="vault-card ${isSoldOut ? 'vault-card-sold-out' : ''}">
-                <div class="vault-card-img-wrap" style="background-color: ${safeCanvas};">
+                <div class="vault-card-img-wrap" data-bg="${safeCanvas}">
                     <span class="vault-tag">VAULT PIECE</span>
                     ${isSoldOut ? `<span class="vault-sold-tag">OUT OF STOCK</span>` : ''}
                     <img src="${safeImg}" class="vault-card-img ${isSoldOut ? 'card-img-dimmed' : ''}" alt="${safeFullName}">
@@ -3486,6 +3496,7 @@ function renderVaultPieces() {
             </div>
         `;
     }).join('');
+    applyDataBackgrounds(elements.vaultGrid);
 
     elements.vaultGrid.querySelectorAll('.vault-reserve-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -3730,9 +3741,10 @@ function updateEditorialPageContent() {
         if (variants.length > 1) {
             swatches.innerHTML = variants.map((v, idx) => `
                 <div class="editorial-swatch-dot ${idx === currentEditorialVariantIdx ? 'active' : ''}" data-idx="${idx}" title="${escapeHtml(v.colorName || '')}">
-                    <div class="editorial-swatch-inner" style="background-color: ${safeHex(v.swatchHex, '#1A1A1A')};"></div>
+                    <div class="editorial-swatch-inner" data-bg="${safeHex(v.swatchHex, '#1A1A1A')}"></div>
                 </div>
             `).join('');
+            applyDataBackgrounds(swatches);
 
             swatches.querySelectorAll('.editorial-swatch-dot').forEach(dot => {
                 dot.addEventListener('click', (e) => {
@@ -4285,11 +4297,11 @@ function renderOrdersList() {
                 </div>
                 <div class="history-card-date">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                    <span>${escapeHtml(formattedDate)} • <strong>₹${Number(total).toLocaleString('en-IN')}</strong> • <span style="color: ${isPartialCod ? '#43A047' : 'inherit'}; font-weight: 600;">${escapeHtml(methodBadge)}</span></span>
+                    <span>${escapeHtml(formattedDate)} • <strong>₹${Number(total).toLocaleString('en-IN')}</strong> • <span class="order-method-badge ${isPartialCod ? 'partial' : ''}">${escapeHtml(methodBadge)}</span></span>
                 </div>
                 <div class="history-card-detail">
                     <div><strong>Items:</strong> ${escapeHtml(itemsSummary)}</div>
-                    ${isCod && balanceDue ? `<div style="color: var(--accent-gold); font-weight: 600; margin-top: 2px;">Balance Due on Delivery: ₹${Number(balanceDue).toLocaleString('en-IN')}</div>` : ''}
+                    ${isCod && balanceDue ? `<div class="order-history-balance">Balance Due on Delivery: ₹${Number(balanceDue).toLocaleString('en-IN')}</div>` : ''}
                     ${order.shippingAddress ? `<div><strong>Shipped to:</strong> ${escapeHtml(order.shippingAddress.receiverName)}, ${escapeHtml(order.shippingAddress.city)} - ${escapeHtml(order.shippingAddress.pinCode)}</div>` : ''}
                 </div>
             </div>

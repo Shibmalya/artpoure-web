@@ -2184,3 +2184,656 @@ body {
     border-radius: 4px;
 }
 
+/* =============================================================================
+   STRICT CSP EXTERNALIZED ADMIN STYLES
+   ============================================================================= */
+.admin-unauth-email {
+    color: #E74C3C;
+    font-weight: 500;
+}
+
+.admin-header-controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.dash-icon-green {
+    color: #25D366;
+}
+
+.dash-live-dot-lg {
+    width: 10px;
+    height: 10px;
+}
+
+.dash-icon-gold {
+    color: var(--gold);
+}
+
+.dash-inventory-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.dash-title-flush {
+    margin-bottom: 0;
+}
+
+.dash-out-count {
+    color: var(--status-red);
+}
+
+.dash-low-stock-empty {
+    padding: 30px 20px;
+}
+
+.merch-highlight-box {
+    background: rgba(184, 134, 11, 0.12);
+    border: 2px solid #B8860B;
+    padding: 14px 18px;
+    border-radius: 10px;
+    margin: 16px 0;
+}
+
+.merch-highlight-title {
+    font-weight: 700;
+    color: #5C4033;
+    font-size: 13px;
+    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+}
+
+.merch-checkbox-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.merch-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-weight: 700;
+    color: #5C4033;
+    font-size: 13px;
+}
+
+.merch-checkbox-input {
+    width: 20px;
+    height: 20px;
+    accent-color: #B8860B;
+    cursor: pointer;
+}
+
+.merch-hint {
+    margin-top: 8px;
+    display: block;
+    color: #5C4033;
+    font-size: 11.5px;
+    line-height: 1.4;
+}
+
+.filter-pill-arrivals {
+    background: rgba(184, 134, 11, 0.15);
+    border-color: #B8860B;
+    font-weight: 600;
+}
+
+.waitlist-live-pill {
+    background: rgba(37, 211, 102, 0.15);
+    color: #25D366;
+    border: 1px solid rgba(37, 211, 102, 0.3);
+    font-size: 11px;
+}
+
+.admin-modal-card-500 {
+    max-width: 500px;
+}
+
+.admin-modal-card-520 {
+    max-width: 520px;
+}
+
+.admin-modal-header {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+}
+
+.admin-modal-title-danger {
+    margin: 0;
+    color: #E74C3C;
+}
+
+.admin-modal-title-gold {
+    margin: 0;
+    color: var(--gold);
+}
+
+.refund-details-body {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    line-height: 1.6;
+}
+
+.refund-meta-line-sm {
+    margin-bottom: 6px;
+}
+
+.refund-meta-line-md {
+    margin-bottom: 10px;
+}
+
+.refund-mono-bold {
+    color: var(--text-primary);
+    font-family: monospace;
+    font-weight: 600;
+}
+
+.refund-summary-panel {
+    background: rgba(201, 169, 110, 0.08);
+    border: 1px solid rgba(201, 169, 110, 0.25);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin: 12px 0;
+}
+
+.refund-summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.refund-summary-row-warn {
+    color: #EF5350;
+}
+
+.refund-paid-val {
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+.refund-summary-max-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(201, 169, 110, 0.3);
+    font-size: 14px;
+}
+
+.refund-max-label {
+    font-weight: 600;
+}
+
+.refund-max-val {
+    color: var(--gold);
+    font-size: 16px;
+}
+
+.admin-mt-14 {
+    margin-top: 14px;
+}
+
+.admin-mb-14 {
+    margin-bottom: 14px;
+}
+
+.admin-full-w {
+    width: 100%;
+}
+
+.refund-amount-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.admin-field-label-sm {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.admin-field-label-block {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+    display: block;
+}
+
+.refund-full-btn {
+    background: none;
+    border: none;
+    color: var(--gold);
+    font-size: 11px;
+    cursor: pointer;
+    text-decoration: underline;
+    font-weight: 600;
+    padding: 0;
+}
+
+.currency-input-wrap {
+    position: relative;
+}
+
+.currency-prefix {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gold);
+    font-weight: 700;
+    font-size: 16px;
+}
+
+.currency-amount-input {
+    width: 100%;
+    padding-left: 28px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--gold);
+}
+
+.refund-validation-msg {
+    color: #EF5350;
+    font-size: 11px;
+    margin-top: 4px;
+    font-weight: 600;
+}
+
+.admin-check-row {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.admin-check-row-mb {
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.admin-gold-checkbox {
+    accent-color: var(--gold);
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+.admin-checkbox-label {
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.refund-conflict-hint {
+    color: #E74C3C;
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.refund-partial-hint {
+    color: #FFB74D;
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.link-success-card {
+    background: rgba(197, 160, 89, 0.1);
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 16px;
+}
+
+.link-success-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold);
+    margin-bottom: 6px;
+}
+
+.link-copy-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.generated-link-input {
+    background: var(--bg-deep);
+    border: 1px solid var(--gold-border);
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    flex: 1;
+    font-family: monospace;
+}
+
+.share-whatsapp-btn {
+    display: inline-flex;
+    text-decoration: none;
+    background: #25D366;
+    color: #fff;
+    border: none;
+}
+
+/* Dynamic Admin JS Cards */
+.toast-icon-gold {
+    color: var(--gold);
+}
+
+.edit-low-stock-btn-compact {
+    padding: 6px 12px;
+    font-size: 11px;
+    flex: initial;
+}
+
+.card-arrival-badge {
+    top: 36px;
+    background: rgba(184, 134, 11, 0.95);
+    color: #fff;
+}
+
+.card-actions-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.toggle-arrival-btn.active {
+    background: #B8860B;
+    color: #fff;
+    font-weight: 600;
+}
+
+.toggle-arrival-btn:not(.active) {
+    border-color: #B8860B;
+    color: #5C4033;
+}
+
+.variant-cam-icon {
+    font-size: 16px;
+}
+
+.variant-photos-heading {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.variant-upload-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.variant-url-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.order-item-color {
+    color: var(--gold);
+}
+
+.order-badges-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.order-conflict-banner {
+    background: rgba(229, 57, 53, 0.18);
+    border: 1.5px solid #E53935;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    color: #FFCDD2;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.order-conflict-refund-btn {
+    padding: 5px 14px;
+    font-size: 12px;
+}
+
+.order-total-gold {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--gold);
+}
+
+.order-rzp-id-muted {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.order-fulfillment-flex {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.order-fulfill-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.order-fulfill-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gold);
+}
+
+.fulfillment-input-compact {
+    max-width: 140px;
+}
+
+.sync-rzp-btn-compact {
+    padding: 4px 10px;
+    font-size: 11px;
+}
+
+.admin-refund-btn-soft {
+    background: rgba(229, 57, 53, 0.2);
+    border: 1px solid #E53935;
+    color: #FFCDD2;
+}
+
+.order-refunded-pill {
+    font-size: 11px;
+    color: #EF5350;
+    font-weight: 600;
+    padding: 4px 8px;
+    background: rgba(239, 83, 80, 0.1);
+    border-radius: 4px;
+}
+
+.order-partial-refund-pill {
+    font-size: 11px;
+    color: #FFB74D;
+    font-weight: 600;
+    padding: 4px 8px;
+    background: rgba(255, 183, 77, 0.1);
+    border-radius: 4px;
+}
+
+.apt-date-gold {
+    color: var(--gold);
+    font-weight: 600;
+}
+
+.apt-booked-muted {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.rzp-card-id-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.rzp-mono-gold-id {
+    font-family: monospace;
+    font-weight: 700;
+    color: var(--gold);
+    font-size: 14px;
+}
+
+.rzp-mono-red-id {
+    font-family: monospace;
+    font-weight: 700;
+    color: #EF5350;
+    font-size: 14px;
+}
+
+.rzp-date-muted {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.rzp-amount-gold {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--gold);
+}
+
+.rzp-amount-green {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--status-green);
+}
+
+.rzp-amount-red {
+    font-size: 18px;
+    font-weight: 700;
+    color: #EF5350;
+}
+
+.rzp-sub-muted {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.rzp-sub-mono {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: monospace;
+}
+
+.rzp-val-primary {
+    font-size: 13px;
+    color: var(--text-primary);
+}
+
+.rzp-val-primary-bold {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.rzp-val-mono-primary {
+    font-size: 12px;
+    font-family: monospace;
+    color: var(--text-primary);
+}
+
+.rzp-val-mono-gold {
+    font-size: 13px;
+    font-family: monospace;
+    color: var(--gold);
+}
+
+.rzp-tel-link {
+    color: var(--gold);
+    text-decoration: none;
+}
+
+.rzp-err-reason {
+    font-size: 11px;
+    color: #EF5350;
+}
+
+.rzp-utr-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.rzp-utr-val {
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.rzp-link-url-input {
+    background: var(--bg-deep);
+    border: 1px solid var(--border-subtle);
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    flex: 1;
+    min-width: 160px;
+    font-family: monospace;
+}
+
+.rzp-whatsapp-btn {
+    color: #25D366;
+    border-color: #25D366;
+    text-decoration: none;
+}
+
+.waitlist-contact-val {
+    font-weight: 600;
+    color: var(--gold);
+}
+
+.waitlist-sub-muted {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.waitlist-uid-mono {
+    font-size: 11px;
+    font-family: monospace;
+    color: var(--text-muted);
+}
+
+.u-hidden {
+    display: none;
+}
+
+
