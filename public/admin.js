@@ -1973,7 +1973,7 @@ function renderConsultationsList() {
 
                 <div class="consultation-detail-row">
                     <span class="consultation-detail-label">Preferred Weave / Silhouette</span>
-                    <span class="consultation-detail-value">${escapeHtml(apt.preferredWeave || 'General Haute Couture Consultation')}</span>
+                    <span class="consultation-detail-value">${escapeHtml(apt.preferredWeave || 'General Styling Consultation')}</span>
                 </div>
 
                 <div class="consultation-detail-row">

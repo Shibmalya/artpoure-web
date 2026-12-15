@@ -164,7 +164,7 @@ const FALLBACK_PRODUCTS = [
         fullName: "Royal Embroidered Chiffon Anarkali Set",
         category: "CLOTHES",
         priceInr: 16999,
-        description: "3-piece couture floor-length Anarkali with intricate Zardozi hand-embroidery on pure silk chiffon.",
+        description: "3-piece designer floor-length Anarkali with intricate Zardozi hand-embroidery on pure silk chiffon.",
         details: "Pure Silk Chiffon • Zardozi Embroidery • Dupatta & Churidar Included",
         imageUrl: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80",
         variants: [
@@ -4274,7 +4274,7 @@ function renderOrdersList() {
             <div class="history-empty">
                 <div class="history-empty-icon">🛍️</div>
                 <h4>No Orders Placed Yet</h4>
-                <p>Explore our curated heritage pieces and place your first couture commission.</p>
+                <p>Explore our curated collection and place your first order.</p>
             </div>
         `;
         return;
