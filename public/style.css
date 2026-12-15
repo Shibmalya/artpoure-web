@@ -128,6 +128,20 @@ body {
     transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.brand-lockup-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.brand-mark-img {
+    height: 30px;
+    width: auto;
+    display: block;
+    transition: height 0.3s ease;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.12));
+}
+
 .brand-title {
     font-family: var(--font-cinzel);
     font-size: 26px;
@@ -516,6 +530,14 @@ body {
 .header-wrapper.scrolled .brand-title {
     font-size: 18px;
     letter-spacing: 2.5px;
+}
+
+.header-wrapper.scrolled .brand-lockup-row {
+    gap: 7px;
+}
+
+.header-wrapper.scrolled .brand-mark-img {
+    height: 22px;
 }
 
 .header-wrapper.scrolled .brand-tagline {
@@ -3888,11 +3910,20 @@ html.embedded-view .policy-container {
 }
 
 .policy-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-family: var(--font-cinzel);
     font-size: 16px;
     font-weight: 700;
     letter-spacing: 3px;
     color: var(--text-primary);
+}
+
+.policy-brand-mark {
+    height: 24px;
+    width: auto;
+    display: block;
 }
 
 .policy-container {
@@ -4058,7 +4089,30 @@ html.embedded-view .policy-container {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
+}
+
+.footer-brand-logo {
+    display: flex;
+    justify-content: center;
+}
+
+.footer-brand-logo .brand-full-img {
+    height: 82px;
+    width: auto;
+    display: block;
+}
+
+.brand-full-dark {
+    display: none !important;
+}
+
+html[data-theme="dark"] .brand-full-light {
+    display: none !important;
+}
+
+html[data-theme="dark"] .brand-full-dark {
+    display: block !important;
 }
 
 .footer-brand {
@@ -4445,11 +4499,16 @@ html.embedded-view .policy-container {
 }
 
 .welcome-auth-brand {
-    font-family: var(--font-cinzel);
-    font-size: 28px;
-    font-weight: 400;
-    letter-spacing: 6px;
-    color: var(--text-primary);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.welcome-auth-brand .brand-full-img {
+    height: 112px;
+    width: auto;
+    display: block;
 }
 
 .welcome-auth-tagline {
@@ -4668,9 +4727,8 @@ html.embedded-view .policy-container {
         padding: 26px 18px 20px;
         border-radius: 16px;
     }
-    .welcome-auth-brand {
-        font-size: 24px;
-        letter-spacing: 4px;
+    .welcome-auth-brand .brand-full-img {
+        height: 96px;
     }
 }
 

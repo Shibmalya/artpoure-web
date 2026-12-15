@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ARTPOURE • Haute Ethnic Editorial</title>
     <meta name="description" content="Artpoure bespoke handwoven Banarasi, Kanjeevaram silk sarees & couture ethnic wear.">
-    <link rel="stylesheet" href="style.css?v=20261214e">
+    <link rel="stylesheet" href="style.css?v=20261215a">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>">
+    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
     <!-- Leaflet Interactive Map SDK -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <!-- Razorpay Standard Checkout SDK -->
@@ -28,7 +29,10 @@
         <!-- Layer 1: Pinned Brand Layer (Morphs into floating pill on scroll) -->
         <div class="brand-layer">
             <div class="brand-container" id="brandContainer">
-                <span class="brand-title">ARTPOURE</span>
+                <div class="brand-lockup-row">
+                    <img src="images/logo-mark.png" alt="Artpoure Monogram" class="brand-mark-img">
+                    <span class="brand-title">ARTPOURE</span>
+                </div>
             </div>
 
             <!-- Action Buttons -->
@@ -197,7 +201,10 @@
         <footer class="editorial-footer" id="editorialFooter">
             <div class="footer-container">
                 <div class="footer-brand-wrap">
-                    <span class="footer-brand">ARTPOURE</span>
+                    <div class="footer-brand-logo">
+                        <img src="images/logo-full-light.png" alt="ARTPOURE" class="brand-full-img brand-full-light">
+                        <img src="images/logo-full-dark.png" alt="ARTPOURE" class="brand-full-img brand-full-dark">
+                    </div>
                     <span class="footer-tagline">Haute Ethnic Couture &amp; Hand-Painted Heirlooms</span>
                 </div>
                 <div class="footer-links-grid">
@@ -1116,7 +1123,10 @@
             <button type="button" class="icon-btn welcome-auth-close" id="closeWelcomeAuthBtn" title="Continue as Guest" aria-label="Close and continue as guest">✕</button>
 
             <div class="welcome-auth-header">
-                <div class="welcome-auth-brand" id="welcomeAuthBrand">ARTPOURE</div>
+                <div class="welcome-auth-brand" id="welcomeAuthBrand">
+                    <img src="images/logo-full-light.png" alt="ARTPOURE" class="brand-full-img brand-full-light">
+                    <img src="images/logo-full-dark.png" alt="ARTPOURE" class="brand-full-img brand-full-dark">
+                </div>
                 <div class="welcome-auth-tagline">HAUTE COUTURE &amp; EDITORIAL CRAFT</div>
             </div>
 
@@ -1173,6 +1183,6 @@
     <canvas id="starburstCanvas" class="starburst-canvas"></canvas>
 
     <!-- Modular Application Logic -->
-    <script type="module" src="app.js?v=20261214e"></script>
+    <script type="module" src="app.js?v=20261215a"></script>
 </body>
 </html>

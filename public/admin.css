@@ -77,6 +77,18 @@ body {
     animation: fadeIn 0.4s ease;
 }
 
+.auth-brand-logo {
+    margin: 0 auto 12px;
+    display: flex;
+    justify-content: center;
+}
+
+.admin-auth-full-logo {
+    height: 118px;
+    width: auto;
+    display: block;
+}
+
 .auth-brand-mark {
     width: 60px;
     height: 60px;
@@ -155,6 +167,12 @@ body {
     display: flex;
     align-items: center;
     gap: 12px;
+}
+
+.admin-header-mark {
+    height: 28px;
+    width: auto;
+    display: block;
 }
 
 .header-logo {

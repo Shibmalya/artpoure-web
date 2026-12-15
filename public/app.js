@@ -3173,6 +3173,7 @@ async function validateAndPlaceOrder() {
                     amount: amount,
                     currency: currency || "INR",
                     name: "Artpoure",
+                    image: "https://artpoure.in/images/rzp-logo.png",
                     description: `Partial COD Advance Token #${firestoreOrderId}`,
                     order_id: razorpayOrderId,
                     theme: {
@@ -3350,6 +3351,7 @@ async function validateAndPlaceOrder() {
             amount: amount,
             currency: currency || "INR",
             name: "Artpoure",
+            image: "https://artpoure.in/images/rzp-logo.png",
             description: `Haute Ethnic Commission #${firestoreOrderId}`,
             order_id: razorpayOrderId,
             theme: {
