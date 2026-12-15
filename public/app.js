@@ -100,7 +100,7 @@ const FALLBACK_PRODUCTS = [
         fullName: "Handwoven Katan Silk Banarasi Saree",
         category: "SAREES",
         priceInr: 18999,
-        description: "Pure Katan silk Banarasi with intricate antique gold zari work and certified Silk Mark craftsmanship.",
+        description: "Pure Katan silk Banarasi crafted with intricate antique zari work and fine handloom artistry.",
         details: "100% Pure Silk • Kadwa Weave • Dry Clean Only • 6.5m with blouse",
         imageUrl: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80",
         variants: [
@@ -2190,8 +2190,8 @@ function setupEventListeners() {
             if (navigator.share) {
                 try {
                     await navigator.share({
-                        title: 'ARTPOURE — Haute Couture & Silk Mark Sarees',
-                        text: 'Explore bespoke handwoven Banarasi & Kanjeevaram silk sarees on ARTPOURE:',
+                        title: 'ARTPOURE — Handwoven & Hand-Painted Sarees',
+                        text: 'Where fuchsia meets fabric, every brushstroke finds a home. Explore ARTPOURE:',
                         url: window.location.href
                     });
                 } catch (err) {
@@ -3664,7 +3664,7 @@ function updateEditorialPageContent() {
         heroImg.alt = product.fullName || product.editorialTitle || '';
     }
     if (heroBadge) {
-        heroBadge.textContent = product.category === 'CUSTOM' ? 'BESPOKE COMMISSION' : 'HAUTE COUTURE';
+        heroBadge.textContent = product.category === 'CUSTOM' ? '1-OF-1 EDITION' : 'HANDCRAFTED EDITION';
     }
     if (spec) {
         spec.textContent = product.topLeftSpec || '100% PURE SILK';
@@ -3699,7 +3699,7 @@ function updateEditorialPageContent() {
     }
 
     if (trustBadge) {
-        trustBadge.textContent = product.trustBadgeText || 'Silk Mark Certified';
+        trustBadge.textContent = product.trustBadgeText || 'Artisan Handcrafted';
     }
     if (desc) desc.textContent = product.description || product.details || 'Handcrafted masterweave with certified pure silk and authentic silver zari.';
     if (care) care.textContent = product.careInstructions || 'Dry Clean Only. Preserve in pure cotton or muslin wrap. Avoid direct sunlight.';
