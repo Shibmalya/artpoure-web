@@ -1636,7 +1636,7 @@ function setupEventListeners() {
                 document.body.classList.add('artclusive-mode');
                 document.body.classList.remove('checkout-mode');
                 if (elements.brandTitle) elements.brandTitle.textContent = 'ARTCLUSIVE';
-                if (elements.brandTagline) elements.brandTagline.textContent = 'HAUTE ATELIER & BESPOKE VAULT';
+                if (elements.brandTagline) elements.brandTagline.textContent = 'ONE-OF-A-KIND HANDLOOM EDITIONS';
                 updateAmbientVideo();
                 renderVaultPieces();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3476,7 +3476,7 @@ function renderVaultPieces() {
         return `
             <div class="vault-card ${isSoldOut ? 'vault-card-sold-out' : ''}">
                 <div class="vault-card-img-wrap" data-bg="${safeCanvas}">
-                    <span class="vault-tag">VAULT PIECE</span>
+                    <span class="vault-tag">1-OF-1 EDITION</span>
                     ${isSoldOut ? `<span class="vault-sold-tag">OUT OF STOCK</span>` : ''}
                     <img src="${safeImg}" class="vault-card-img ${isSoldOut ? 'card-img-dimmed' : ''}" alt="${safeFullName}">
                 </div>
@@ -3912,7 +3912,7 @@ function navigateToArtClusiveProduct(product, rect) {
         document.body.classList.add('artclusive-mode');
         document.body.classList.remove('checkout-mode');
         if (elements.brandTitle) elements.brandTitle.textContent = 'ARTCLUSIVE';
-        if (elements.brandTagline) elements.brandTagline.textContent = 'HAUTE ATELIER & BESPOKE VAULT';
+        if (elements.brandTagline) elements.brandTagline.textContent = 'ONE-OF-A-KIND HANDLOOM EDITIONS';
         updateAmbientVideo();
         renderVaultPieces();
         window.scrollTo({ top: 0, behavior: 'smooth' });
