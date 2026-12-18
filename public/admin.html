@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
-    <title>Artpoure Atelier • Private Admin Portal</title>
+    <title>Artpoure Admin • Store Portal</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -19,8 +19,8 @@
             <div class="auth-brand-logo">
                 <img src="images/logo-full-dark.png" alt="ARTPOURE" class="admin-auth-full-logo">
             </div>
-            <p class="auth-subtitle">PRIVATE ATELIER ADMIN PORTAL</p>
-            <p class="auth-desc">Curator access only. Sign in with an authorized Artpoure administrator Google account to manage the luxury catalog, live orders, and couture consultations.</p>
+            <p class="auth-subtitle">ADMIN CONSOLE</p>
+            <p class="auth-desc">Authorized admins only. Sign in with an allowlisted Google account to manage products, live orders, styling calls, and payouts.</p>
             <button id="googleSignInBtn" class="btn-gold-action">
                 <svg viewBox="0 0 24 24" class="google-icon" width="20" height="20">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -54,7 +54,7 @@
             <div class="header-brand-container">
                 <img src="images/logo-mark.png" alt="Artpoure" class="admin-header-mark">
                 <span class="header-logo">ARTPOURE</span>
-                <span class="header-badge">ATELIER ADMIN</span>
+                <span class="header-badge">ADMIN</span>
             </div>
             <div class="header-user-profile">
                 <img id="adminUserAvatar" src="" alt="Admin Avatar" class="user-avatar u-hidden">
@@ -108,7 +108,7 @@
             <section id="tab-dashboard" class="admin-tab-section active">
                 <div class="section-action-header">
                     <div class="section-title-wrap">
-                        <h2 class="section-title">Atelier Executive Dashboard</h2>
+                        <h2 class="section-title">Admin Dashboard</h2>
                         <p class="section-subtitle">Real-time business telemetry, revenue metrics, order velocity & live audience health.</p>
                     </div>
                     <div class="admin-header-controls">
@@ -182,7 +182,7 @@
                             <div class="dash-card-icon-wrap dash-icon-gold">❦</div>
                             <div class="dash-metric-number" id="dashPendingAppointments">0</div>
                             <div class="dash-metric-label">Pending Appointments</div>
-                            <div class="dash-metric-sub">Bespoke atelier consultations ↗</div>
+                            <div class="dash-metric-sub">Pending styling calls ↗</div>
                         </div>
                         <div class="dashboard-metric-card clickable-dash-card" id="dashCardWaitlist" title="Click to view Waitlist">
                             <div class="dash-card-icon-wrap dash-icon-gold">⏳</div>
@@ -347,7 +347,7 @@
                             </div>
                             <div class="form-field-group">
                                 <label for="prodTopRightSpec">Top Right Spec Pill</label>
-                                <input type="text" id="prodTopRightSpec" class="form-input" placeholder="e.g. GI TAGGED or 24K GOLD ZARI">
+                                <input type="text" id="prodTopRightSpec" class="form-input" placeholder="e.g. HAND-PAINTED or PURE SILK">
                             </div>
                         </div>
 
@@ -495,8 +495,8 @@
             <section id="tab-consultations" class="admin-tab-section">
                 <div class="section-action-header">
                     <div class="section-title-wrap">
-                        <h2 class="section-title">Atelier Consultations</h2>
-                        <p class="section-subtitle">Private bespoke appointments booked via mobile app and web boutique.</p>
+                        <h2 class="section-title">Styling Calls</h2>
+                        <p class="section-subtitle">Customer styling calls booked via the mobile app and website.</p>
                     </div>
                     <button id="refreshConsultationsBtn" class="btn-secondary-action btn-sm">
                         <span>↻ Refresh Appointments</span>
@@ -523,7 +523,7 @@
                 <div id="consultationsEmptyState" class="empty-state-card u-hidden">
                     <span class="empty-icon">❦</span>
                     <h3>No Consultations Found</h3>
-                    <p>No bespoke atelier appointments booked yet.</p>
+                    <p>No styling calls booked yet.</p>
                 </div>
                 <div id="consultationsList" class="consultations-admin-grid">
                     <!-- Appointments rendered via JS -->
@@ -655,7 +655,7 @@
                     <div id="rzpLinksEmptyState" class="empty-state-card u-hidden">
                         <span class="empty-icon">🔗</span>
                         <h3>No Payment Links Found</h3>
-                        <p>Create bespoke commission links for custom bridal silhouettes or private sales.</p>
+                        <p>Create custom payment links for special orders or private sales.</p>
                     </div>
                     <div id="rzpLinksList" class="rzp-items-list">
                         <!-- Payment links rendered via JS -->
@@ -669,7 +669,7 @@
             <section id="tab-waitlist" class="admin-tab-section">
                 <div class="section-action-header">
                     <div class="section-title-wrap">
-                        <h2 class="section-title">Atelier Waitlist</h2>
+                        <h2 class="section-title">Waitlist</h2>
                         <p class="section-subtitle">Real-time priority alerts requested by clients for curated handloom silhouettes and out-of-stock weaves.</p>
                     </div>
                     <div class="admin-header-controls">
