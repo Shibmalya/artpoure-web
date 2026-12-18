@@ -2193,30 +2193,45 @@ exports.api = onRequest(
     }
 );
 
+function assertAdminCaller(request) {
+    if (
+        !request.auth ||
+        request.auth.token.email_verified !== true ||
+        !request.auth.token.email ||
+        !ADMIN_EMAILS.includes(request.auth.token.email.toLowerCase())
+    ) {
+        throw new HttpsError("permission-denied", "Admin privileges required.");
+    }
+}
+
+async function listAllFirebaseUsers() {
+    const users = [];
+    let pageToken = undefined;
+    do {
+        const res = await getAuth().listUsers(1000, pageToken);
+        users.push(...res.users);
+        pageToken = res.pageToken;
+    } while (pageToken && users.length < 5000);
+    return users;
+}
+
 /**
  * Live Admin Firebase Stats Endpoint
- * Provides aggregated user counts and real-time active viewers.
+ * Provides aggregated user counts, live viewers total, and live viewers per product.
  */
 exports.getAdminFirebaseStats = onCall(
     { cors: true, maxInstances: 20 },
     async (request) => {
         // Strict Admin Auth Check (identical to issueOrderRefund / razorpayAdmin)
-        if (
-            !request.auth ||
-            request.auth.token.email_verified !== true ||
-            !request.auth.token.email ||
-            !ADMIN_EMAILS.includes(request.auth.token.email.toLowerCase())
-        ) {
-            throw new HttpsError("permission-denied", "Admin privileges required.");
-        }
+        assertAdminCaller(request);
 
         let totalUsers = 0;
         let registeredUsers = 0;
         let guestUsers = 0;
 
         try {
-            const listResult = await getAuth().listUsers(1000);
-            listResult.users.forEach((u) => {
+            const allUsers = await listAllFirebaseUsers();
+            allUsers.forEach((u) => {
                 const isRegistered = Boolean(u.email || u.phoneNumber || (u.providerData && u.providerData.length > 0));
                 if (isRegistered) {
                     registeredUsers++;
@@ -2224,12 +2239,13 @@ exports.getAdminFirebaseStats = onCall(
                     guestUsers++;
                 }
             });
-            totalUsers = listResult.users.length;
+            totalUsers = allUsers.length;
         } catch (authErr) {
             console.error("Error listing users for stats:", authErr);
         }
 
         let liveViewersNow = 0;
+        const viewersByProductMap = new Map();
         try {
             const twoMinutesAgoMs = Date.now() - 2 * 60 * 1000;
             const viewersSnap = await db.collectionGroup("viewers").get();
@@ -2249,6 +2265,10 @@ exports.getAdminFirebaseStats = onCall(
                 }
                 if (activeMs >= twoMinutesAgoMs) {
                     liveViewersNow++;
+                    const productId = doc.ref.parent && doc.ref.parent.parent ? doc.ref.parent.parent.id : "";
+                    if (productId) {
+                        viewersByProductMap.set(productId, (viewersByProductMap.get(productId) || 0) + 1);
+                    }
                 }
             });
         } catch (vErr) {
@@ -2256,11 +2276,107 @@ exports.getAdminFirebaseStats = onCall(
             liveViewersNow = 0;
         }
 
+        const liveViewersByProduct = Array.from(viewersByProductMap.entries())
+            .map(([productId, count]) => ({ productId, count }))
+            .sort((a, b) => b.count - a.count);
+
         return {
             totalUsers,
             registeredUsers,
             guestUsers,
-            liveViewersNow
+            liveViewersNow,
+            liveViewersByProduct
         };
+    }
+);
+
+/**
+ * Admin Users Directory Endpoint
+ * Returns registered Firebase Auth accounts and aggregated/recent anonymous guest sessions.
+ */
+exports.getAdminUsers = onCall(
+    { cors: true, maxInstances: 20 },
+    async (request) => {
+        assertAdminCaller(request);
+
+        const toMillis = (val) => {
+            if (!val) return 0;
+            const ms = Date.parse(val);
+            return Number.isFinite(ms) ? ms : 0;
+        };
+
+        const allUsers = await listAllFirebaseUsers();
+        const registered = [];
+        const guests = [];
+        const oneDayAgoMs = Date.now() - 24 * 60 * 60 * 1000;
+        let recentGuestCount24h = 0;
+
+        allUsers.forEach((u) => {
+            const createdAtMs = toMillis(u.metadata && u.metadata.creationTime);
+            const lastSignInMs = toMillis(u.metadata && u.metadata.lastSignInTime);
+            const isRegistered = Boolean(u.email || u.phoneNumber || (u.providerData && u.providerData.length > 0));
+            if (isRegistered) {
+                const providers = (u.providerData || []).map((p) => p.providerId).filter(Boolean);
+                registered.push({
+                    uid: u.uid,
+                    displayName: u.displayName || "",
+                    email: u.email || "",
+                    emailVerified: Boolean(u.emailVerified),
+                    phoneNumber: u.phoneNumber || "",
+                    photoUrl: u.photoURL || "",
+                    providers,
+                    createdAtMs,
+                    lastSignInMs,
+                    disabled: Boolean(u.disabled)
+                });
+            } else {
+                const activityMs = Math.max(lastSignInMs, createdAtMs);
+                if (activityMs >= oneDayAgoMs) {
+                    recentGuestCount24h++;
+                }
+                guests.push({
+                    uid: u.uid,
+                    createdAtMs,
+                    lastSignInMs
+                });
+            }
+        });
+
+        registered.sort((a, b) => Math.max(b.lastSignInMs, b.createdAtMs) - Math.max(a.lastSignInMs, a.createdAtMs));
+        guests.sort((a, b) => Math.max(b.lastSignInMs, b.createdAtMs) - Math.max(a.lastSignInMs, a.createdAtMs));
+
+        return {
+            users: registered,
+            guestCount: guests.length,
+            recentGuestCount24h,
+            recentGuests: guests.slice(0, 50)
+        };
+    }
+);
+
+/**
+ * Enable/disable a non-admin Firebase Auth user account.
+ */
+exports.setAdminUserDisabled = onCall(
+    { cors: true, maxInstances: 20 },
+    async (request) => {
+        assertAdminCaller(request);
+
+        const uid = String((request.data && request.data.uid) || "").trim();
+        const disabled = Boolean(request.data && request.data.disabled);
+        if (!uid) {
+            throw new HttpsError("invalid-argument", "User UID is required.");
+        }
+        if (uid === request.auth.uid) {
+            throw new HttpsError("failed-precondition", "You cannot disable your own admin account.");
+        }
+
+        const targetUser = await getAuth().getUser(uid);
+        if (targetUser.email && ADMIN_EMAILS.includes(targetUser.email.toLowerCase())) {
+            throw new HttpsError("failed-precondition", "Allowlisted admin accounts cannot be disabled here.");
+        }
+
+        await getAuth().updateUser(uid, { disabled });
+        return { ok: true, uid, disabled };
     }
 );

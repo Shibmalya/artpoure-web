@@ -233,51 +233,17 @@ const state = {
     appliedPromoCode: localStorage.getItem('artpoure_promo_code') || null,
     selectedPaymentMethod: 'RAZORPAY',
     deliveryAddress: JSON.parse(localStorage.getItem('artpoure_delivery_address') || 'null') || {
-        id: 'addr_home',
+        id: '',
         label: 'Home',
-        houseFlat: 'Flat 4B, Emerald Residency',
-        street: '289 Outer Ring Road',
-        area: 'Horamavu',
-        city: 'Bengaluru',
-        pinCode: '560043',
-        fullDisplay: '289, Horamavu, Bengaluru - 560043',
+        houseFlat: '',
+        street: '',
+        area: '',
+        city: '',
+        pinCode: '',
+        fullDisplay: 'Select delivery location',
         isGps: false
     },
-    savedAddresses: JSON.parse(localStorage.getItem('artpoure_saved_address_list') || 'null') || [
-        {
-            id: 'addr_home',
-            label: 'Home',
-            houseFlat: 'Flat 4B, Emerald Residency',
-            floor: '4th Floor',
-            street: '289 Outer Ring Road',
-            area: 'Horamavu',
-            city: 'Bengaluru',
-            pinCode: '560043',
-            fullDisplay: 'Flat 4B, 289 Outer Ring Road, Horamavu, Bengaluru - 560043'
-        },
-        {
-            id: 'addr_work',
-            label: 'Work',
-            houseFlat: 'Level 8',
-            floor: '8th Floor',
-            street: 'Prestige Tech Park',
-            area: 'Kadubeesanahalli, Outer Ring Road',
-            city: 'Bengaluru',
-            pinCode: '560103',
-            fullDisplay: 'Level 8, Prestige Tech Park, Kadubeesanahalli, Bengaluru - 560103'
-        },
-        {
-            id: 'addr_other',
-            label: 'Studio',
-            houseFlat: 'Flat 4B',
-            floor: '4th Floor',
-            street: '74 Park Street',
-            area: 'South Bombay',
-            city: 'Mumbai',
-            pinCode: '400001',
-            fullDisplay: 'Flat 4B, 74 Park Street, South Bombay, Mumbai - 400001'
-        }
-    ]
+    savedAddresses: JSON.parse(localStorage.getItem('artpoure_saved_address_list') || 'null') || []
 };
 
 // --- DOM ELEMENTS ---
@@ -457,12 +423,19 @@ async function init() {
 
     let initialAuthChecked = false;
     onAuthStateChanged(auth, async (user) => {
-        updateProfileModalDisplay();
         if (user && !user.isAnonymous) {
+            const prevUid = localStorage.getItem('artpoure_active_uid');
+            const priorAnonUid = localStorage.getItem('artpoure_prior_anonymous_uid');
+            if (prevUid && prevUid !== user.uid && !priorAnonUid) {
+                clearAccountLocalState();
+            }
+            localStorage.setItem('artpoure_active_uid', user.uid);
             localStorage.removeItem('artpoure_guest_mode');
             closeWelcomeAuthModal();
-            const priorAnonUid = localStorage.getItem('artpoure_prior_anonymous_uid');
+            updateProfileModalDisplay();
             await preserveAndMergeGuestData(priorAnonUid, user.uid);
+        } else {
+            updateProfileModalDisplay();
         }
         if (!initialAuthChecked) {
             initialAuthChecked = true;
@@ -2229,10 +2202,9 @@ function setupEventListeners() {
             if (auth.currentUser && !auth.currentUser.isAnonymous) {
                 if (confirm("Are you sure you want to sign out?")) {
                     await signOut(auth);
-                    localStorage.removeItem('user_profile_name');
-                    localStorage.removeItem('user_profile_phone');
-                    localStorage.removeItem('user_profile_avatar');
+                    clearAccountLocalState();
                     localStorage.removeItem('artpoure_guest_mode');
+                    localStorage.removeItem('artpoure_active_uid');
                     updateProfileModalDisplay();
                     closeProfileModal();
                     openWelcomeAuthModal();
@@ -2269,10 +2241,51 @@ function setupEventListeners() {
     document.getElementById('waitlistDoneBtn')?.addEventListener('click', closeWaitlistModal);
 }
 
+function clearAccountLocalState() {
+    [
+        'user_profile_name',
+        'user_profile_phone',
+        'user_profile_avatar',
+        'artpoure_orders',
+        'artpoure_appointments',
+        'artpoure_cart',
+        'artpoure_wishlist',
+        'artpoure_promo_code',
+        'artpoure_delivery_address',
+        'artpoure_saved_address_list',
+        'artpoure_affinity_tags',
+        'artpoure_affinity_cats',
+        'artpoure_prior_anonymous_uid'
+    ].forEach((k) => localStorage.removeItem(k));
+
+    state.orders = [];
+    state.appointments = [];
+    state.cart = [];
+    state.wishlist = new Set();
+    state.appliedPromoCode = null;
+    state.savedAddresses = [];
+    state.deliveryAddress = {
+        id: '',
+        label: 'Home',
+        houseFlat: '',
+        street: '',
+        area: '',
+        city: '',
+        pinCode: '',
+        fullDisplay: 'Select delivery location',
+        isGps: false
+    };
+    if (typeof updateCurrentAddressDisplay === 'function') updateCurrentAddressDisplay();
+    if (typeof renderOrdersList === 'function') renderOrdersList();
+    if (typeof renderAppointmentsList === 'function') renderAppointmentsList();
+    if (typeof updateBadges === 'function') updateBadges();
+}
+
 // --- GUEST TO PERMANENT ACCOUNT DATA CONTINUITY ---
 async function preserveAndMergeGuestData(priorAnonymousUid, newUid) {
     if (!newUid) return;
     console.log(`Preserving guest data during account upgrade: priorAnon=${priorAnonymousUid} -> newUid=${newUid}`);
+    const isGuestUpgrade = Boolean(priorAnonymousUid && priorAnonymousUid !== newUid);
 
     // 1. Fetch remote orders for the signed-in account from Firestore (orders collection)
     try {
@@ -2287,16 +2300,13 @@ async function preserveAndMergeGuestData(priorAnonymousUid, newUid) {
             });
         });
 
-        if (remoteOrders.length > 0) {
-            const remoteMap = new Map();
-            remoteOrders.forEach(o => remoteMap.set(o.orderId || o.id, o));
-            const localOrders = state.orders || [];
-            // Preserve all locally placed guest orders that aren't already represented remotely
-            const merged = [...remoteOrders, ...localOrders.filter(o => !remoteMap.has(o.orderId || o.id))];
-            state.orders = merged;
-            localStorage.setItem('artpoure_orders', JSON.stringify(merged));
-            renderOrdersList();
-        }
+        const remoteMap = new Map();
+        remoteOrders.forEach(o => remoteMap.set(o.orderId || o.id, o));
+        const localOrders = isGuestUpgrade ? (state.orders || []) : [];
+        const merged = [...remoteOrders, ...localOrders.filter(o => !remoteMap.has(o.orderId || o.id))];
+        state.orders = merged;
+        localStorage.setItem('artpoure_orders', JSON.stringify(merged));
+        renderOrdersList();
     } catch (e) {
         console.warn("Could not sync remote orders during upgrade:", e);
     }
@@ -2310,21 +2320,19 @@ async function preserveAndMergeGuestData(priorAnonymousUid, newUid) {
             remoteApts.push({ id: docSnap.id, ...docSnap.data() });
         });
 
-        if (remoteApts.length > 0) {
-            const remoteAptMap = new Map();
-            remoteApts.forEach(a => remoteAptMap.set(a.id, a));
-            const localApts = state.appointments || [];
-            const mergedApts = [...remoteApts, ...localApts.filter(a => !remoteAptMap.has(a.id))];
-            state.appointments = mergedApts;
-            localStorage.setItem('artpoure_appointments', JSON.stringify(mergedApts));
-            renderAppointmentsList();
-        }
+        const remoteAptMap = new Map();
+        remoteApts.forEach(a => remoteAptMap.set(a.id, a));
+        const localApts = isGuestUpgrade ? (state.appointments || []) : [];
+        const mergedApts = [...remoteApts, ...localApts.filter(a => !remoteAptMap.has(a.id))];
+        state.appointments = mergedApts;
+        localStorage.setItem('artpoure_appointments', JSON.stringify(mergedApts));
+        renderAppointmentsList();
     } catch (e) {
         console.warn("Could not sync remote appointments during upgrade:", e);
     }
 
     // 3. For any local appointments placed during the guest session, attempt to link them in Firestore
-    if (state.appointments && state.appointments.length > 0) {
+    if (isGuestUpgrade && state.appointments && state.appointments.length > 0) {
         for (const apt of state.appointments) {
             try {
                 await setDoc(doc(db, "appointments", apt.id), { userId: newUid }, { merge: true });
