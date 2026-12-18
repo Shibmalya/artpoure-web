@@ -120,6 +120,11 @@ service cloud.firestore {
         request.resource.data.clientPhone.matches('^[0-9]{10}$') &&
         request.resource.data.preferredDate is string &&
         request.resource.data.preferredDate.size() > 0 &&
+        request.resource.data.preferredDate.size() <= 60 &&
+        (!('preferredWeave' in request.resource.data) || (
+          request.resource.data.preferredWeave is string &&
+          request.resource.data.preferredWeave.size() <= 120
+        )) &&
         (
           (request.auth == null && request.resource.data.userId == null) ||
           (request.auth != null && request.resource.data.userId == request.auth.uid)
@@ -127,13 +132,31 @@ service cloud.firestore {
       );
       allow read: if isAuthenticated() && (
         resource.data.userId == request.auth.uid ||
-        resource.data.clientPhone == request.auth.token.phone_number ||
+        (
+          request.auth.token.phone_number != null &&
+          request.auth.token.phone_number.size() > 0 &&
+          (
+            resource.data.clientPhone == request.auth.token.phone_number ||
+            ("+91" + resource.data.clientPhone) == request.auth.token.phone_number
+          )
+        ) ||
         isAdmin()
       );
-      allow update: if isAuthenticated() && (
-        resource.data.userId == request.auth.uid ||
-        resource.data.clientPhone == request.auth.token.phone_number ||
-        isAdmin()
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        (
+          resource.data.userId == request.auth.uid ||
+          (
+            request.auth.token.phone_number != null &&
+            request.auth.token.phone_number.size() > 0 &&
+            (
+              resource.data.clientPhone == request.auth.token.phone_number ||
+              ("+91" + resource.data.clientPhone) == request.auth.token.phone_number
+            )
+          )
+        ) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+        request.resource.data.status == 'CANCELLED'
       );
       allow delete: if isAdmin();
     }
