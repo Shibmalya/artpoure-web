@@ -2893,6 +2893,7 @@ function selectPaymentMethod(method) {
 }
 
 function restorePlaceOrderBtn(grandTotal) {
+    isCheckoutInFlight = false;
     const anyOutOfStock = hasOutOfStockCartItems();
     if (elements.placeOrderBtn) {
         elements.placeOrderBtn.disabled = anyOutOfStock;
@@ -3017,7 +3018,17 @@ function handleOrderSuccessDisplay(orderId, paymentMethod, grandTotal, receiverN
     restorePlaceOrderBtn(0);
 }
 
+let isCheckoutInFlight = false;
+
+function generateIdempotencyKey() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+    }
+    return `idem_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
 async function validateAndPlaceOrder() {
+    if (isCheckoutInFlight) return;
     if (state.cart.length === 0) {
         alert("Your shopping bag is empty. Please add items before placing an order.");
         return;
@@ -3147,6 +3158,7 @@ async function validateAndPlaceOrder() {
             }
 
             setPlaceOrderBtnLoading(`INITIALIZING ADVANCE TOKEN (₹${clientPricing.codAdvanceInr})...`);
+            isCheckoutInFlight = true;
             try {
                 await ensureAuthSession();
                 const createOrderCallable = httpsCallable(functions, "createRazorpayOrder");
@@ -3168,7 +3180,8 @@ async function validateAndPlaceOrder() {
                         pinCode
                     },
                     promoCode: state.appliedPromoCode || null,
-                    paymentMode: "PARTIAL_COD"
+                    paymentMode: "PARTIAL_COD",
+                    idempotencyKey: generateIdempotencyKey()
                 });
 
                 const { razorpayOrderId, amount, currency, firestoreOrderId, pricing, codAdvanceInr, codBalanceInr } = orderRes.data || {};
@@ -3285,6 +3298,7 @@ async function validateAndPlaceOrder() {
 
         // Full COD without advance token fallback
         setPlaceOrderBtnLoading("CONFIRMING CASH ON DELIVERY...");
+        isCheckoutInFlight = true;
         try {
             await ensureAuthSession();
             const createCodCallable = httpsCallable(functions, "createCodOrder");
@@ -3305,7 +3319,8 @@ async function validateAndPlaceOrder() {
                     city,
                     pinCode
                 },
-                promoCode: state.appliedPromoCode || null
+                promoCode: state.appliedPromoCode || null,
+                idempotencyKey: generateIdempotencyKey()
             });
 
             const { firestoreOrderId, pricing } = codRes.data || {};
@@ -3315,6 +3330,8 @@ async function validateAndPlaceOrder() {
             console.error("COD order creation error:", err);
             alert(err.message || "Failed to place Cash on Delivery order. Please try again.");
             restorePlaceOrderBtn(grandTotal);
+        } finally {
+            isCheckoutInFlight = false;
         }
         return;
     }
@@ -3326,6 +3343,7 @@ async function validateAndPlaceOrder() {
     }
 
     setPlaceOrderBtnLoading("INITIALIZING LIVE GATEWAY...");
+    isCheckoutInFlight = true;
 
     try {
         await ensureAuthSession();
@@ -3348,6 +3366,7 @@ async function validateAndPlaceOrder() {
                 pinCode
             },
             promoCode: state.appliedPromoCode || null,
+            idempotencyKey: generateIdempotencyKey(),
             paymentMode: "FULL_ONLINE"
         });
 

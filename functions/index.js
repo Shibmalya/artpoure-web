@@ -578,10 +578,68 @@ function getRazorpayClient() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Idempotency Helper (Admin-SDK-only collection: idempotencyKeys)
+// ─────────────────────────────────────────────────────────────────────────────
+async function claimIdempotencyKey(scope, uid, rawKey) {
+    const cleanKey = typeof rawKey === "string" ? rawKey.trim().replace(/[^A-Za-z0-9_-]/g, "") : "";
+    if (cleanKey.length < 8 || cleanKey.length > 80) {
+        return { ref: null, cachedResponse: null };
+    }
+    const docId = `${scope}_${uid}_${cleanKey}`.slice(0, 150);
+    const ref = db.collection("idempotencyKeys").doc(docId);
+    const now = Date.now();
+    const lockWindowMs = 2 * 60 * 1000;
+
+    return db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        if (snap.exists) {
+            const d = snap.data() || {};
+            if (d.status === "COMPLETED" && d.response) {
+                return { ref, cachedResponse: d.response };
+            }
+            if (d.status === "IN_PROGRESS" && now - Number(d.createdAtMs || 0) < lockWindowMs) {
+                throw new HttpsError("aborted", "This request is already being processed. Please wait a moment.");
+            }
+        }
+        tx.set(ref, {
+            scope,
+            uid,
+            status: "IN_PROGRESS",
+            createdAtMs: now,
+            updatedAt: FieldValue.serverTimestamp()
+        });
+        return { ref, cachedResponse: null };
+    });
+}
+
+async function completeIdempotencyKey(ref, response) {
+    if (!ref) return;
+    try {
+        await ref.set({
+            status: "COMPLETED",
+            response,
+            completedAtMs: Date.now(),
+            updatedAt: FieldValue.serverTimestamp()
+        }, { merge: true });
+    } catch (e) {
+        console.warn("Could not persist idempotency completion:", e.message);
+    }
+}
+
+async function releaseIdempotencyKey(ref) {
+    if (!ref) return;
+    try {
+        await ref.delete();
+    } catch (e) {
+        console.warn("Could not release idempotency lock:", e.message);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // 1. CALLABLE: createRazorpayOrder
 // ─────────────────────────────────────────────────────────────────────────────
 exports.createRazorpayOrder = onCall(
-    { secrets: [razorpayKeySecret], cors: true, maxInstances: 20 },
+    { secrets: [razorpayKeySecret], cors: true, maxInstances: 20, timeoutSeconds: 60 },
     async (request) => {
         // Enforce user authentication
         if (!request.auth) {
@@ -601,8 +659,14 @@ exports.createRazorpayOrder = onCall(
         }
 
         const uid = request.auth.uid;
+        const idem = await claimIdempotencyKey("rzp_order", uid, data.idempotencyKey);
+        if (idem.cachedResponse) {
+            return idem.cachedResponse;
+        }
+        try {
 
-        // One-time use guard for FIRST10 promo code per user (requires zero composite indexes)
+        // Already claimed above with idempotency check
+
         if (promoCode === "FIRST10" && uid) {
             const userOrdersSnap = await db.collection("orders")
                 .where("userId", "==", uid)
@@ -942,7 +1006,7 @@ exports.createRazorpayOrder = onCall(
 
         await db.collection("orders").doc(firestoreOrderId).set(orderDoc);
 
-        return {
+        const responsePayload = {
             razorpayOrderId: rzpOrder.id,
             amount: rzpOrder.amount,
             currency: "INR",
@@ -954,6 +1018,12 @@ exports.createRazorpayOrder = onCall(
             paymentMode: paymentMode,
             pricing: pricing
         };
+        await completeIdempotencyKey(idem.ref, responsePayload);
+        return responsePayload;
+        } catch (err) {
+            await releaseIdempotencyKey(idem.ref);
+            throw err;
+        }
     }
 );
 
@@ -961,7 +1031,7 @@ exports.createRazorpayOrder = onCall(
 // 2. CALLABLE: verifyRazorpayPayment
 // ─────────────────────────────────────────────────────────────────────────────
 exports.verifyRazorpayPayment = onCall(
-    { secrets: [razorpayKeySecret], cors: true, maxInstances: 20 },
+    { secrets: [razorpayKeySecret], cors: true, maxInstances: 20, timeoutSeconds: 60 },
     async (request) => {
         const data = request.data || {};
         const {
@@ -1055,7 +1125,7 @@ exports.verifyRazorpayPayment = onCall(
 // 3. CALLABLE: createCodOrder
 // ─────────────────────────────────────────────────────────────────────────────
 exports.createCodOrder = onCall(
-    { cors: true, maxInstances: 20 },
+    { cors: true, maxInstances: 20, timeoutSeconds: 60 },
     async (request) => {
         if (!request.auth) {
             throw new HttpsError(
@@ -1074,8 +1144,12 @@ exports.createCodOrder = onCall(
         }
 
         const uid = request.auth.uid;
+        const idem = await claimIdempotencyKey("cod_order", uid, data.idempotencyKey);
+        if (idem.cachedResponse) {
+            return idem.cachedResponse;
+        }
+        try {
 
-        // One-time use guard for FIRST10 promo code per user (requires zero composite indexes)
         if (promoCode === "FIRST10" && uid) {
             const userOrdersSnap = await db.collection("orders")
                 .where("userId", "==", uid)
@@ -1286,7 +1360,7 @@ exports.createCodOrder = onCall(
             }
         }
 
-        return {
+        const responsePayload = {
             success: true,
             firestoreOrderId: firestoreOrderId,
             pricing: pricing,
@@ -1295,6 +1369,12 @@ exports.createCodOrder = onCall(
             codBalanceInr: pricing.codBalanceInr,
             balanceDueOnDeliveryInr: pricing.balanceDueOnDeliveryInr
         };
+        await completeIdempotencyKey(idem.ref, responsePayload);
+        return responsePayload;
+        } catch (err) {
+            await releaseIdempotencyKey(idem.ref);
+            throw err;
+        }
     }
 );
 
@@ -1302,7 +1382,7 @@ exports.createCodOrder = onCall(
 // 4. HTTP WEBHOOK: razorpayWebhook
 // ─────────────────────────────────────────────────────────────────────────────
 exports.razorpayWebhook = onRequest(
-    { secrets: [razorpayWebhookSecret], maxInstances: 20 },
+    { secrets: [razorpayWebhookSecret], maxInstances: 20, timeoutSeconds: 60 },
     async (req, res) => {
         if (req.method !== "POST") {
             return res.status(405).send("Method Not Allowed");
@@ -1329,6 +1409,21 @@ exports.razorpayWebhook = onRequest(
 
         const event = req.body.event;
         const payload = req.body.payload || {};
+        const rawEventId = String(req.headers["x-razorpay-event-id"] || "").trim().replace(/[^A-Za-z0-9_.-]/g, "");
+        let eventClaimRef = null;
+        if (rawEventId) {
+            eventClaimRef = db.collection("processedWebhooks").doc(rawEventId.slice(0, 140));
+            try {
+                await eventClaimRef.create({
+                    event: String(event || ""),
+                    receivedAt: FieldValue.serverTimestamp(),
+                    receivedAtMs: Date.now()
+                });
+            } catch (dupErr) {
+                console.log(`Duplicate webhook ignored: ${rawEventId} (${event})`);
+                return res.status(200).json({ status: "duplicate" });
+            }
+        }
 
         console.log(`Razorpay Webhook received event: ${event}`);
 
@@ -1478,7 +1573,7 @@ exports.razorpayWebhook = onRequest(
 // 5. CALLABLE: releaseOrderReservation
 // ─────────────────────────────────────────────────────────────────────────────
 exports.releaseOrderReservation = onCall(
-    { cors: true, maxInstances: 20 },
+    { cors: true, maxInstances: 20, timeoutSeconds: 60 },
     async (request) => {
         if (!request.auth) {
             throw new HttpsError("unauthenticated", "Must be securely signed in to release order reservation.");
@@ -1533,7 +1628,7 @@ exports.releaseOrderReservation = onCall(
 // 6. CALLABLE: issueOrderRefund (Admin-Only Razorpay Refund: Full or Partial + Restock)
 // ─────────────────────────────────────────────────────────────────────────────
 exports.issueOrderRefund = onCall(
-    { secrets: [razorpayKeySecret], cors: true, maxInstances: 20 },
+    { secrets: [razorpayKeySecret], cors: true, maxInstances: 20, timeoutSeconds: 60 },
     async (request) => {
         // Strict Admin Auth Check
         if (
@@ -1550,6 +1645,9 @@ exports.issueOrderRefund = onCall(
         const reason = sanitizeText(data.reason, 200, "Admin initiated refund");
         const restockInventory = Boolean(data.restockInventory);
         const rawRefundAmountInr = data.refundAmountInr;
+        const refundIdemKey = typeof data.idempotencyKey === "string"
+            ? data.idempotencyKey.trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80)
+            : "";
 
         if (!orderId) {
             throw new HttpsError("invalid-argument", "Missing order ID.");
@@ -1557,41 +1655,73 @@ exports.issueOrderRefund = onCall(
 
         const adminEmail = (request.auth.token.email || "").toLowerCase();
         const orderRef = db.collection("orders").doc(orderId);
-        const orderSnap = await orderRef.get();
 
-        if (!orderSnap.exists) {
-            throw new HttpsError("not-found", `Order with ID '${orderId}' not found.`);
+        // Atomic lock + validation BEFORE calling Razorpay to prevent concurrent double refunds
+        const lockResult = await db.runTransaction(async (tx) => {
+            const snap = await tx.get(orderRef);
+            if (!snap.exists) {
+                throw new HttpsError("not-found", `Order with ID '${orderId}' not found.`);
+            }
+            const d = snap.data() || {};
+
+            if (refundIdemKey && d.lastRefundIdempotencyKey === refundIdemKey && d.lastRefundResponse) {
+                return { cachedResponse: d.lastRefundResponse };
+            }
+
+            const lockAtMs = Number(d.refundLockAtMs || 0);
+            if (d.refundInProgress === true && Date.now() - lockAtMs < 2 * 60 * 1000) {
+                throw new HttpsError("aborted", "A refund is already in progress for this order. Please wait.");
+            }
+
+            if (!d.razorpayPaymentId || !d.razorpayPaymentId.startsWith("pay_")) {
+                throw new HttpsError("failed-precondition", "No valid Razorpay payment ID found on this order.");
+            }
+
+            const isPartialCod = d.paymentMethod === "PARTIAL_COD" || d.paymentMode === "PARTIAL_COD";
+            const paidAmountInr = isPartialCod
+                ? Number(d.advancePaidInr || (d.pricing && d.pricing.codAdvanceInr) || 0)
+                : Number((d.pricing && d.pricing.grandTotalInr) || d.grandTotalInr || d.grandTotal || 0);
+
+            const alreadyRefundedInr = Number(d.totalRefundedInr || d.refundAmountInr || 0);
+            const remainingRefundableInr = Math.max(0, paidAmountInr - alreadyRefundedInr);
+
+            if (remainingRefundableInr <= 0 || d.paymentStatus === "REFUNDED") {
+                throw new HttpsError("failed-precondition", "This order has already been fully refunded.");
+            }
+
+            let requestedAmountInr;
+            if (rawRefundAmountInr === undefined || rawRefundAmountInr === null || rawRefundAmountInr === "") {
+                requestedAmountInr = remainingRefundableInr;
+            } else {
+                requestedAmountInr = Number(rawRefundAmountInr);
+            }
+
+            if (!Number.isFinite(requestedAmountInr) || requestedAmountInr < 1 || requestedAmountInr > remainingRefundableInr) {
+                throw new HttpsError("invalid-argument", `Refund amount must be between ₹1 and ₹${remainingRefundableInr}.`);
+            }
+            requestedAmountInr = Math.round(requestedAmountInr);
+
+            tx.update(orderRef, {
+                refundInProgress: true,
+                refundLockAtMs: Date.now(),
+                updatedAt: FieldValue.serverTimestamp()
+            });
+
+            return {
+                cachedResponse: null,
+                orderData: d,
+                paidAmountInr,
+                alreadyRefundedInr,
+                remainingRefundableInr,
+                requestedAmountInr
+            };
+        });
+
+        if (lockResult.cachedResponse) {
+            return lockResult.cachedResponse;
         }
 
-        const orderData = orderSnap.data() || {};
-
-        if (!orderData.razorpayPaymentId || !orderData.razorpayPaymentId.startsWith("pay_")) {
-            throw new HttpsError("failed-precondition", "No valid Razorpay payment ID found on this order.");
-        }
-
-        const isPartialCod = orderData.paymentMethod === "PARTIAL_COD" || orderData.paymentMode === "PARTIAL_COD";
-        const paidAmountInr = isPartialCod
-            ? Number(orderData.advancePaidInr || (orderData.pricing && orderData.pricing.codAdvanceInr) || 0)
-            : Number((orderData.pricing && orderData.pricing.grandTotalInr) || orderData.grandTotalInr || orderData.grandTotal || 0);
-
-        const alreadyRefundedInr = Number(orderData.totalRefundedInr || orderData.refundAmountInr || 0);
-        const remainingRefundableInr = Math.max(0, paidAmountInr - alreadyRefundedInr);
-
-        if (remainingRefundableInr <= 0 || orderData.paymentStatus === "REFUNDED") {
-            throw new HttpsError("failed-precondition", "This order has already been fully refunded.");
-        }
-
-        let requestedAmountInr;
-        if (rawRefundAmountInr === undefined || rawRefundAmountInr === null || rawRefundAmountInr === "") {
-            requestedAmountInr = remainingRefundableInr;
-        } else {
-            requestedAmountInr = Number(rawRefundAmountInr);
-        }
-
-        if (!Number.isFinite(requestedAmountInr) || requestedAmountInr < 1 || requestedAmountInr > remainingRefundableInr) {
-            throw new HttpsError("invalid-argument", `Refund amount must be between ₹1 and ₹${remainingRefundableInr}.`);
-        }
-        requestedAmountInr = Math.round(requestedAmountInr);
+        const { orderData, paidAmountInr, alreadyRefundedInr, remainingRefundableInr, requestedAmountInr } = lockResult;
 
         // Call Razorpay API with exact paise
         const razorpay = getRazorpayClient();
@@ -1609,6 +1739,11 @@ exports.issueOrderRefund = onCall(
             });
         } catch (err) {
             console.error("Razorpay refund execution error:", err);
+            try {
+                await orderRef.update({ refundInProgress: false, updatedAt: FieldValue.serverTimestamp() });
+            } catch (_unlockErr) {
+                console.warn("Could not clear refundInProgress lock:", _unlockErr.message);
+            }
             throw new HttpsError("internal", `Razorpay refund failed: ${err.message || err}`);
         }
 
@@ -1720,6 +1855,16 @@ exports.issueOrderRefund = onCall(
                 refundedAt: new Date().toISOString()
             };
 
+            const responsePayload = {
+                success: true,
+                refundId: refund.id,
+                refundAmountInr: actualRefundedInr,
+                totalRefundedInr: finalTotalRefundedInr,
+                remainingRefundableInr: Math.max(0, paidAmountInr - finalTotalRefundedInr),
+                paymentStatus: isFullyRefunded ? "REFUNDED" : "PARTIALLY_REFUNDED",
+                restocked: Boolean(shouldRestock)
+            };
+
             const orderUpdate = {
                 paymentStatus: isFullyRefunded ? "REFUNDED" : "PARTIALLY_REFUNDED",
                 totalRefundedInr: finalTotalRefundedInr,
@@ -1728,9 +1873,14 @@ exports.issueOrderRefund = onCall(
                 refundReason: reason,
                 refundedBy: adminEmail,
                 refundedAt: FieldValue.serverTimestamp(),
+                refundInProgress: false,
                 refunds: FieldValue.arrayUnion(refundEntry),
                 updatedAt: FieldValue.serverTimestamp()
             };
+            if (refundIdemKey) {
+                orderUpdate.lastRefundIdempotencyKey = refundIdemKey;
+                orderUpdate.lastRefundResponse = responsePayload;
+            }
 
             // Only mark order CANCELLED if fully refunded
             if (isFullyRefunded) {
@@ -1759,7 +1909,7 @@ exports.issueOrderRefund = onCall(
 // 7. CALLABLE: razorpayAdmin (Unified Admin-Only Razorpay Control Hub)
 // ─────────────────────────────────────────────────────────────────────────────
 exports.razorpayAdmin = onCall(
-    { secrets: [razorpayKeySecret], cors: true, maxInstances: 20 },
+    { secrets: [razorpayKeySecret], cors: true, maxInstances: 20, timeoutSeconds: 60 },
     async (request) => {
         // Strict Admin Gate
         if (
