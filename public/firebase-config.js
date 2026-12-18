@@ -42,7 +42,7 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
 
 const firebaseConfig = {
     apiKey: "AIzaSyB7hIR3vBW3zf-j2ZEKgo9vNVzxP2F3nHY",
-    authDomain: "shibanya-1625.firebaseapp.com",
+    authDomain: "artpoure.in",
     projectId: "shibanya-1625",
     storageBucket: "shibanya-1625.firebasestorage.app",
     messagingSenderId: "655692823133",
