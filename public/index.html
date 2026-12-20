@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Artpoure • Hand-Painted Sarees &amp; Indian Handlooms</title>
     <meta name="description" content="Where fuchsia meets fabric, every brushstroke finds a home. Hand-painted sarees and Indian handlooms from across India.">
-    <link rel="stylesheet" href="style.css?v=20261220e">
+    <link rel="stylesheet" href="style.css?v=20261220f">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
@@ -502,8 +502,8 @@
         <div class="checkout-empty-state u-hidden" id="checkoutEmptyState">
             <div class="checkout-empty-icon">🛍️</div>
             <h2>YOUR SHOPPING BAG IS EMPTY</h2>
-            <p>Select an exquisite handwoven Banarasi or Kanjeevaram masterpiece from our collection to complete your checkout.</p>
-            <button class="return-store-btn" id="checkoutEmptyBrowseBtn">EXPLORE CURATED COLLECTION</button>
+            <p>Explore our hand-painted sarees and Indian handlooms to add pieces to your bag.</p>
+            <button class="return-store-btn" id="checkoutEmptyBrowseBtn">EXPLORE COLLECTION</button>
         </div>
 
         <div class="checkout-container">
@@ -648,6 +648,10 @@
                             <span>FINAL TOTAL</span>
                             <span id="summaryGrandTotal">₹0</span>
                         </div>
+                        <div class="breakdown-row cod-breakdown-row u-hidden" id="summaryCodAdvanceRow">
+                            <span>Advance Token Due Now</span>
+                            <span id="summaryCodAdvance" class="summary-cod-advance">₹0</span>
+                        </div>
                         <div class="breakdown-row cod-breakdown-row u-hidden" id="summaryCodRow">
                             <span>Balance Due on Delivery</span>
                             <span id="summaryCodBalance" class="summary-cod-balance">₹0</span>
@@ -659,7 +663,7 @@
                         <span id="placeOrderBtnText">PAY ₹0 & CONFIRM ORDER</span>
                     </button>
                     <div class="checkout-policy-caption">
-                        By placing this order, you agree to our <a href="terms.html" target="_blank">Terms</a> &amp; <a href="returns.html" target="_blank">Return/COD Policy</a>.
+                        By placing this order, you agree to our <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms</a> &amp; <a href="returns.html" target="_blank" rel="noopener noreferrer">Return/COD Policy</a>.
                     </div>
                 </div>
             </div>
@@ -1231,6 +1235,6 @@
     <canvas id="starburstCanvas" class="starburst-canvas"></canvas>
 
     <!-- Modular Application Logic -->
-    <script type="module" src="app.js?v=20261220e"></script>
+    <script type="module" src="app.js?v=20261220f"></script>
 </body>
 </html>

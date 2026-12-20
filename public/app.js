@@ -318,6 +318,8 @@ const elements = {
     summaryShipping: document.getElementById('summaryShipping'),
     summaryGrandTotal: document.getElementById('summaryGrandTotal'),
     summaryCodRow: document.getElementById('summaryCodRow'),
+    summaryCodAdvanceRow: document.getElementById('summaryCodAdvanceRow'),
+    summaryCodAdvance: document.getElementById('summaryCodAdvance'),
     summaryCodBalance: document.getElementById('summaryCodBalance'),
     placeOrderBtn: document.getElementById('placeOrderBtn'),
     placeOrderBtnText: document.getElementById('placeOrderBtnText'),
@@ -1318,9 +1320,9 @@ function renderWishlistDrawer() {
         const isSoldOut = !isVariantAvailable(variant);
         const safeId = escapeHtml(product.id);
         return `
-            <div class="cart-item wishlist-item-card" data-wishlist-open-id="${safeId}">
+            <div class="cart-item-card wishlist-item-card" data-wishlist-open-id="${safeId}">
                 <img src="${safeUrl(variant.imageUrl || product.imageUrl)}" class="cart-item-img ${isSoldOut ? 'card-img-dimmed' : ''}" alt="${escapeHtml(product.fullName || product.editorialTitle)}">
-                <div class="cart-item-details">
+                <div class="cart-item-info">
                     <p class="cart-item-title">${escapeHtml(product.editorialTitle)}</p>
                     <p class="cart-item-variant-sub">${escapeHtml(product.fullName || '')}</p>
                     <p class="cart-item-price">₹${Number(product.priceInr || 0).toLocaleString('en-IN')}</p>
@@ -1396,9 +1398,10 @@ function renderCartDrawer() {
                     ${isOutOfStock ? `<div class="cart-item-stock-warning">OUT OF STOCK — Remove to continue</div>` : ''}
                     <p class="cart-item-price">₹${itemTotal.toLocaleString('en-IN')}</p>
                     <div class="cart-qty-row">
-                        <button class="cart-qty-btn" data-index="${index}" data-delta="-1">-</button>
+                        <button type="button" class="cart-qty-btn" data-index="${index}" data-delta="-1" aria-label="Decrease quantity">−</button>
                         <span class="cart-qty-val">${item.quantity}</span>
-                        <button class="cart-qty-btn" data-index="${index}" data-delta="1" ${isOutOfStock || item.quantity >= maxStock ? 'disabled' : ''}>+</button>
+                        <button type="button" class="cart-qty-btn" data-index="${index}" data-delta="1" aria-label="Increase quantity" ${isOutOfStock || item.quantity >= maxStock ? 'disabled' : ''}>+</button>
+                        <button type="button" class="cart-item-remove-btn" data-remove-index="${index}">REMOVE</button>
                     </div>
                 </div>
             </div>
@@ -1419,7 +1422,7 @@ function renderCartDrawer() {
         }
     }
 
-    document.querySelectorAll('.cart-qty-btn').forEach(btn => {
+    elements.cartItemsList.querySelectorAll('.cart-qty-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             if (btn.disabled) return;
             const index = parseInt(btn.dataset.index, 10);
@@ -1427,6 +1430,29 @@ function renderCartDrawer() {
             updateCartQuantity(index, delta);
         });
     });
+
+    elements.cartItemsList.querySelectorAll('[data-remove-index]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const index = parseInt(btn.dataset.removeIndex, 10);
+            if (!Number.isNaN(index)) removeCartItem(index);
+        });
+    });
+}
+
+function removeCartItem(index) {
+    if (!state.cart[index]) return;
+    state.cart.splice(index, 1);
+    localStorage.setItem('artpoure_cart', JSON.stringify(state.cart));
+    updateBadges();
+    renderCartDrawer();
+    if (elements.checkoutPage && !elements.checkoutPage.classList.contains('u-hidden') && elements.checkoutPage.style.display !== 'none') {
+        if (state.cart.length === 0) {
+            openCheckoutScreen({ fromHistory: true });
+        } else {
+            renderCheckoutSummary();
+            restorePlaceOrderBtn();
+        }
+    }
 }
 
 function updateBadges() {
@@ -2808,6 +2834,8 @@ function updateProfileModalDisplay() {
 
 function openCheckoutScreen(options = {}) {
     closeCartDrawer(true);
+    closeWishlistDrawer(true);
+    closeEditorialPage(true);
     document.body.classList.add('checkout-mode');
 
     if (elements.mainContent) elements.mainContent.style.display = 'none';
@@ -2956,7 +2984,9 @@ function calculateClientPricing(cartItems, promoCode = state.appliedPromoCode) {
         shipping,
         grandTotal,
         codAdvance,
+        codAdvanceInr: codAdvance,
         codBalance,
+        codBalanceInr: codBalance,
         isFreeShipping: shipping === 0 && subtotal > 0
     };
 }
@@ -2972,7 +3002,7 @@ function renderCheckoutSummary() {
                 <div class="checkout-no-items">No items in bag.</div>
             `;
         } else {
-            elements.checkoutItemPreviews.innerHTML = state.cart.map(item => {
+            elements.checkoutItemPreviews.innerHTML = state.cart.map((item, idx) => {
                 const liveProd = state.products.find(p => p.id === item.product.id) || item.product;
                 const variants = liveProd.variants || [];
                 const liveVar = variants.find(v => v.id === item.variant.id) || variants[0] || item.variant;
@@ -2987,10 +3017,38 @@ function renderCheckoutSummary() {
                         <div class="item-title">${escapeHtml(item.product.editorialTitle)} • ${escapeHtml(item.variant.colorName)}</div>
                         ${isOutOfStock ? `<div class="checkout-stock-alert">OUT OF STOCK — Remove to place order</div>` : ''}
                         <div class="item-qty-price">Qty: ${item.quantity} × ₹${Number(item.product.priceInr || 0).toLocaleString('en-IN')} = ₹${(Number(item.product.priceInr || 0) * item.quantity).toLocaleString('en-IN')}</div>
+                        <div class="checkout-item-actions">
+                            <div class="cart-qty-row">
+                                <button type="button" class="cart-qty-btn checkout-qty-btn" data-index="${idx}" data-delta="-1" aria-label="Decrease quantity">−</button>
+                                <span class="cart-qty-val">${item.quantity}</span>
+                                <button type="button" class="cart-qty-btn checkout-qty-btn" data-index="${idx}" data-delta="1" aria-label="Increase quantity" ${isOutOfStock || item.quantity >= maxStock ? 'disabled' : ''}>+</button>
+                            </div>
+                            <button type="button" class="cart-item-remove-btn checkout-remove-btn" data-remove-index="${idx}">REMOVE</button>
+                        </div>
                     </div>
                 </div>
             `;
             }).join('');
+
+            elements.checkoutItemPreviews.querySelectorAll('.checkout-qty-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (btn.disabled) return;
+                    const idx = parseInt(btn.dataset.index, 10);
+                    const delta = parseInt(btn.dataset.delta, 10);
+                    updateCartQuantity(idx, delta);
+                    if (state.cart.length === 0) {
+                        openCheckoutScreen({ fromHistory: true });
+                    } else {
+                        restorePlaceOrderBtn();
+                    }
+                });
+            });
+            elements.checkoutItemPreviews.querySelectorAll('.checkout-remove-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.dataset.removeIndex, 10);
+                    if (!Number.isNaN(idx)) removeCartItem(idx);
+                });
+            });
         }
     }
 
@@ -3000,11 +3058,13 @@ function renderCheckoutSummary() {
 
     if (elements.summaryDiscountRow) {
         if (pricing.discount > 0) {
+            elements.summaryDiscountRow.classList.remove('u-hidden');
             elements.summaryDiscountRow.style.display = 'flex';
             if (elements.summaryPromoLabel) elements.summaryPromoLabel.textContent = state.appliedPromoCode;
             if (elements.summaryDiscount) elements.summaryDiscount.textContent = `-₹${pricing.discount.toLocaleString('en-IN')}`;
         } else {
             elements.summaryDiscountRow.style.display = 'none';
+            elements.summaryDiscountRow.classList.add('u-hidden');
         }
     }
 
@@ -3016,26 +3076,44 @@ function renderCheckoutSummary() {
         elements.summaryGrandTotal.textContent = `₹${pricing.grandTotal.toLocaleString('en-IN')}`;
     }
 
+    if (elements.summaryCodAdvanceRow) {
+        if (isCod && pricing.codAdvance > 0) {
+            elements.summaryCodAdvanceRow.classList.remove('u-hidden');
+            elements.summaryCodAdvanceRow.style.display = 'flex';
+            if (elements.summaryCodAdvance) {
+                elements.summaryCodAdvance.textContent = `₹${pricing.codAdvance.toLocaleString('en-IN')}`;
+            }
+        } else {
+            elements.summaryCodAdvanceRow.style.display = 'none';
+            elements.summaryCodAdvanceRow.classList.add('u-hidden');
+        }
+    }
+
     if (elements.summaryCodRow) {
         if (isCod && pricing.grandTotal > 0) {
+            elements.summaryCodRow.classList.remove('u-hidden');
             elements.summaryCodRow.style.display = 'flex';
             if (elements.summaryCodBalance) {
                 elements.summaryCodBalance.textContent = `₹${pricing.codBalance.toLocaleString('en-IN')}`;
             }
         } else {
             elements.summaryCodRow.style.display = 'none';
+            elements.summaryCodRow.classList.add('u-hidden');
         }
+    }
+
+    if (elements.placeOrderBtn) {
+        elements.placeOrderBtn.disabled = anyOutOfStock;
+        elements.placeOrderBtn.style.opacity = anyOutOfStock ? '0.5' : '1';
+        elements.placeOrderBtn.style.cursor = anyOutOfStock ? 'not-allowed' : 'pointer';
+        elements.placeOrderBtn.classList.toggle('btn-sold-out', anyOutOfStock);
     }
 
     if (elements.placeOrderBtnText) {
         if (anyOutOfStock) {
-            elements.placeOrderBtnText.textContent = "ITEM OUT OF STOCK";
-            if (elements.placeOrderBtn) {
-                elements.placeOrderBtn.disabled = true;
-                elements.placeOrderBtn.style.opacity = '0.5';
-                elements.placeOrderBtn.style.cursor = 'not-allowed';
-                elements.placeOrderBtn.classList.add('btn-sold-out');
-            }
+            elements.placeOrderBtnText.textContent = "REMOVE OUT OF STOCK ITEM";
+        } else if (isCod && pricing.codAdvance > 0) {
+            elements.placeOrderBtnText.textContent = `PAY ₹${pricing.codAdvance.toLocaleString('en-IN')} TOKEN & CONFIRM COD`;
         } else if (isCod) {
             elements.placeOrderBtnText.textContent = `CONFIRM CASH ON DELIVERY (₹${pricing.grandTotal.toLocaleString('en-IN')})`;
         } else {
