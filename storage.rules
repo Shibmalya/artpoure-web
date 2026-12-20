@@ -25,13 +25,16 @@ service firebase.storage {
       );
     }
 
-    // Public catalog product photos
+    // Public catalog product photos & optional videos
     match /products/{allPaths=**} {
       allow read: if true;
       allow write: if isAdmin() && (
         request.resource == null || (
           request.resource.size < 10 * 1024 * 1024 &&
           request.resource.contentType.matches('image/.*')
+        ) || (
+          request.resource.size < 50 * 1024 * 1024 &&
+          request.resource.contentType.matches('video/.*')
         )
       );
     }

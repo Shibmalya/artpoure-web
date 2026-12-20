@@ -1042,17 +1042,26 @@ function renderCatalog() {
         const isWishlisted = state.wishlist.has(product.id);
         const isSoldOut = !isVariantAvailable(variant);
         const imgUrl = variant.imageUrl || product.imageUrl || '';
-        const isCutout = imgUrl.includes('transparent') || imgUrl.includes('removebg');
+        const rawVideoUrl = (variant.videoUrl || product.videoUrl || '').trim();
+        const hasVideo = rawVideoUrl.startsWith('http://') || rawVideoUrl.startsWith('https://');
         const safeProdId = escapeHtml(product.id);
         const safeFullName = escapeHtml(product.fullName);
         const safeEditorial = escapeHtml(product.editorialTitle);
         const safeImg = safeUrl(imgUrl);
+        const safeVideo = hasVideo ? safeUrl(rawVideoUrl) : '';
         const safeCanvas = safeHex(variant.canvasHex, '#2A2825');
 
         return `
             <article class="product-card ${isSoldOut ? 'product-card-sold-out' : ''}" data-id="${safeProdId}">
                 <div class="card-image-box" data-bg="${safeCanvas}">
-                    <img class="product-card-img ${isCutout ? 'card-img-cutout' : ''} ${isSoldOut ? 'card-img-dimmed' : ''}" src="${safeImg}" alt="${safeFullName}">
+                    <img class="product-card-img ${isSoldOut ? 'card-img-dimmed' : ''}" src="${safeImg}" alt="${safeFullName}" loading="lazy">
+                    ${safeVideo ? `
+                        <video class="product-card-video ${isSoldOut ? 'card-img-dimmed' : ''}" src="${safeVideo}" poster="${safeImg}" autoplay loop muted playsinline preload="metadata"></video>
+                        <div class="card-video-badge" aria-label="Video product">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                            <span>VIDEO</span>
+                        </div>
+                    ` : ''}
                     ${isSoldOut ? `<div class="card-out-of-stock-badge">OUT OF STOCK</div>` : ''}
                     <button class="wishlist-btn ${isWishlisted ? 'active' : ''}" data-wishlist-id="${safeProdId}" title="Save to Wishlist">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="${isWishlisted ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
@@ -1096,6 +1105,13 @@ function renderCatalog() {
     applyDataBackgrounds(elements.productGrid);
 
     attachCardEventListeners();
+    elements.productGrid.querySelectorAll('.product-card-video').forEach(vid => {
+        vid.addEventListener('error', () => {
+            vid.style.display = 'none';
+            const badge = vid.parentElement?.querySelector('.card-video-badge');
+            if (badge) badge.style.display = 'none';
+        }, { once: true });
+    });
 }
 
 // --- CARD EVENTS (Swatches, Wishlist, Quick Add) ---
