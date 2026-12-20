@@ -3769,12 +3769,31 @@ function updateEditorialPageContent() {
         consultBtn.style.display = isArtClusive ? 'flex' : 'none';
     }
 
-    // Multi-angle variant gallery dots
-    const images = (variant.allImages && variant.allImages.length > 0) ? variant.allImages : [variant.imageUrl || product.imageUrl];
+    // Multi-angle variant gallery (supports both allImages and images arrays)
+    const rawImages = (variant.allImages && variant.allImages.length > 0)
+        ? variant.allImages
+        : ((variant.images && variant.images.length > 0) ? variant.images : [variant.imageUrl || product.imageUrl]);
+    const images = rawImages.filter(Boolean);
+    window.__currentEditorialImages = images;
+    window.__currentEditorialImageIdx = 0;
+
+    if (heroImg) {
+        heroImg.onclick = () => openImageLightbox(images, window.__currentEditorialImageIdx || 0, product.fullName || product.editorialTitle || 'Artpoure');
+    }
+
     if (dots) {
         if (images.length > 1) {
-            dots.innerHTML = images.map((_, i) => `<span class="editorial-dot ${i === 0 ? 'active' : ''}"></span>`).join('');
+            dots.innerHTML = images.map((_, i) => `<span class="editorial-dot ${i === 0 ? 'active' : ''}" data-idx="${i}"></span>`).join('');
             dots.style.display = 'flex';
+            dots.querySelectorAll('.editorial-dot').forEach(dotEl => {
+                dotEl.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const idx = parseInt(dotEl.dataset.idx, 10) || 0;
+                    window.__currentEditorialImageIdx = idx;
+                    if (heroImg) heroImg.src = images[idx] || '';
+                    dots.querySelectorAll('.editorial-dot').forEach((d, di) => d.classList.toggle('active', di === idx));
+                });
+            });
         } else {
             dots.innerHTML = '';
             dots.style.display = 'none';
@@ -4949,6 +4968,135 @@ document.addEventListener('click', (e) => {
         closeProfileModal();
     }
 });
+
+// --- FULLSCREEN SWIPEABLE PRODUCT IMAGE LIGHTBOX ---
+let lightboxState = { images: [], index: 0, title: '', bound: false, startX: 0, deltaX: 0, dragging: false };
+
+function renderLightboxSlide() {
+    const track = document.getElementById('lightboxTrack');
+    const counter = document.getElementById('lightboxCounter');
+    const dots = document.getElementById('lightboxDots');
+    const prevBtn = document.getElementById('lightboxPrevBtn');
+    const nextBtn = document.getElementById('lightboxNextBtn');
+    const total = lightboxState.images.length;
+    if (track) {
+        track.style.transform = `translateX(-${lightboxState.index * 100}%)`;
+    }
+    if (counter) {
+        const cur = String(lightboxState.index + 1).padStart(2, '0');
+        const tot = String(total).padStart(2, '0');
+        counter.textContent = `${cur} / ${tot}`;
+        counter.style.display = total > 1 ? 'inline-block' : 'none';
+    }
+    if (prevBtn) prevBtn.style.display = total > 1 ? 'inline-flex' : 'none';
+    if (nextBtn) nextBtn.style.display = total > 1 ? 'inline-flex' : 'none';
+    if (dots) {
+        dots.querySelectorAll('.lightbox-dot').forEach((d, idx) => d.classList.toggle('active', idx === lightboxState.index));
+        dots.style.display = total > 1 ? 'flex' : 'none';
+    }
+}
+
+function goLightbox(nextIdx) {
+    const total = lightboxState.images.length;
+    if (total === 0) return;
+    lightboxState.index = Math.max(0, Math.min(total - 1, nextIdx));
+    renderLightboxSlide();
+}
+
+function closeImageLightbox() {
+    const overlay = document.getElementById('imageLightbox');
+    if (!overlay) return;
+    overlay.classList.add('u-hidden');
+    // Sync back to editorial detail hero image & dot
+    const heroImg = document.getElementById('editorialHeroImg');
+    const detailDots = document.getElementById('editorialGalleryDots');
+    const idx = lightboxState.index;
+    window.__currentEditorialImageIdx = idx;
+    if (heroImg && lightboxState.images[idx]) {
+        heroImg.src = lightboxState.images[idx];
+    }
+    if (detailDots) {
+        detailDots.querySelectorAll('.editorial-dot').forEach((d, di) => d.classList.toggle('active', di === idx));
+    }
+}
+
+function openImageLightbox(images, startIndex = 0, title = '') {
+    const overlay = document.getElementById('imageLightbox');
+    const track = document.getElementById('lightboxTrack');
+    const dots = document.getElementById('lightboxDots');
+    const viewport = document.getElementById('lightboxViewport');
+    if (!overlay || !track) return;
+
+    const clean = (images || []).map(u => safeUrl(u)).filter(Boolean);
+    if (clean.length === 0) return;
+
+    lightboxState.images = clean;
+    lightboxState.index = Math.max(0, Math.min(clean.length - 1, startIndex));
+    lightboxState.title = title || 'Product image';
+
+    track.innerHTML = clean.map((src, i) => `
+        <div class="lightbox-slide">
+            <img src="${src}" alt="${escapeHtml(lightboxState.title)} - ${i + 1}">
+        </div>
+    `).join('');
+
+    if (dots) {
+        dots.innerHTML = clean.map((_, i) => `<button type="button" class="lightbox-dot ${i === lightboxState.index ? 'active' : ''}" data-idx="${i}" aria-label="View image ${i + 1}"></button>`).join('');
+        dots.querySelectorAll('.lightbox-dot').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                goLightbox(parseInt(btn.dataset.idx, 10) || 0);
+            });
+        });
+    }
+
+    if (!lightboxState.bound) {
+        lightboxState.bound = true;
+        document.getElementById('lightboxCloseBtn')?.addEventListener('click', closeImageLightbox);
+        document.getElementById('lightboxPrevBtn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            goLightbox(lightboxState.index - 1);
+        });
+        document.getElementById('lightboxNextBtn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            goLightbox(lightboxState.index + 1);
+        });
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay || e.target.classList.contains('lightbox-slide')) {
+                closeImageLightbox();
+            }
+        });
+        if (viewport) {
+            viewport.addEventListener('touchstart', (e) => {
+                if (!e.touches || e.touches.length !== 1) return;
+                lightboxState.startX = e.touches[0].clientX;
+                lightboxState.deltaX = 0;
+                lightboxState.dragging = true;
+            }, { passive: true });
+            viewport.addEventListener('touchmove', (e) => {
+                if (!lightboxState.dragging || !e.touches || e.touches.length !== 1) return;
+                lightboxState.deltaX = e.touches[0].clientX - lightboxState.startX;
+            }, { passive: true });
+            viewport.addEventListener('touchend', () => {
+                if (!lightboxState.dragging) return;
+                lightboxState.dragging = false;
+                if (lightboxState.deltaX < -45) goLightbox(lightboxState.index + 1);
+                else if (lightboxState.deltaX > 45) goLightbox(lightboxState.index - 1);
+                lightboxState.deltaX = 0;
+            });
+        }
+        document.addEventListener('keydown', (e) => {
+            const ov = document.getElementById('imageLightbox');
+            if (!ov || ov.classList.contains('u-hidden')) return;
+            if (e.key === 'Escape') closeImageLightbox();
+            else if (e.key === 'ArrowRight') goLightbox(lightboxState.index + 1);
+            else if (e.key === 'ArrowLeft') goLightbox(lightboxState.index - 1);
+        });
+    }
+
+    overlay.classList.remove('u-hidden');
+    renderLightboxSlide();
+}
 
 // Boot application reliably across all document loading states
 if (document.readyState === 'loading') {

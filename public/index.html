@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Artpoure • Hand-Painted Sarees &amp; Indian Handlooms</title>
     <meta name="description" content="Where fuchsia meets fabric, every brushstroke finds a home. Hand-painted sarees and Indian handlooms from across India.">
-    <link rel="stylesheet" href="style.css?v=20261220a">
+    <link rel="stylesheet" href="style.css?v=20261220b">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
@@ -1179,10 +1179,30 @@
         </div>
     </div>
 
+    <!-- Fullscreen Swipeable Product Image Lightbox -->
+    <div class="image-lightbox u-hidden" id="imageLightbox" role="dialog" aria-modal="true" aria-label="Full screen image viewer">
+        <div class="lightbox-top-bar">
+            <button type="button" class="lightbox-close-btn" id="lightboxCloseBtn" aria-label="Close full screen viewer">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+            <span class="lightbox-counter" id="lightboxCounter">01 / 01</span>
+        </div>
+        <div class="lightbox-viewport" id="lightboxViewport">
+            <button type="button" class="lightbox-arrow lightbox-prev" id="lightboxPrevBtn" aria-label="Previous image">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <div class="lightbox-track" id="lightboxTrack"></div>
+            <button type="button" class="lightbox-arrow lightbox-next" id="lightboxNextBtn" aria-label="Next image">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+        </div>
+        <div class="lightbox-dots" id="lightboxDots"></div>
+    </div>
+
     <!-- Fullscreen Starburst Supernova Particle Canvas -->
     <canvas id="starburstCanvas" class="starburst-canvas"></canvas>
 
     <!-- Modular Application Logic -->
-    <script type="module" src="app.js?v=20261220a"></script>
+    <script type="module" src="app.js?v=20261220b"></script>
 </body>
 </html>
