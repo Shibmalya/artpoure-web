@@ -1016,7 +1016,11 @@ function renderCatalog() {
     // Render Curated Picks Rail
     renderCuratedPicks();
 
-    // Toggle Curated Collection Header: Hide if 0 items exist
+    // Toggle Curated Collection Header & Section Card: Hide glass box if 0 items exist
+    const collectionSection = document.getElementById('curatedCollectionSection');
+    if (collectionSection) {
+        collectionSection.classList.toggle('is-empty', filtered.length === 0);
+    }
     const collectionHeaderRow = document.querySelector('.collection-header-row');
     if (collectionHeaderRow) {
         collectionHeaderRow.style.display = filtered.length === 0 ? 'none' : 'flex';

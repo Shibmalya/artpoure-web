@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Artpoure • Hand-Painted Sarees &amp; Indian Handlooms</title>
     <meta name="description" content="Where fuchsia meets fabric, every brushstroke finds a home. Hand-painted sarees and Indian handlooms from across India.">
-    <link rel="stylesheet" href="style.css?v=20261221g">
+    <link rel="stylesheet" href="style.css?v=20261221h">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
@@ -192,15 +192,18 @@
             </div>
         </section>
 
-        <!-- Curated Collection Header Row matching Android HomeScreen -->
-        <div class="collection-header-row">
-            <span class="collection-header-title">CURATED COLLECTION</span>
-            <span class="collection-header-count" id="collectionCount">4 PIECES</span>
-        </div>
+        <!-- Curated Collection Translucent Section Card -->
+        <section class="curated-collection-section" id="curatedCollectionSection">
+            <!-- Curated Collection Header Row matching Android HomeScreen -->
+            <div class="collection-header-row">
+                <span class="collection-header-title">CURATED COLLECTION</span>
+                <span class="collection-header-count" id="collectionCount">4 PIECES</span>
+            </div>
 
-        <!-- Product Grid (Responsive 2 / 3 / 4 columns) -->
-        <section class="product-grid" id="productGrid">
-            <!-- Dynamically populated by app.js from Firestore -->
+            <!-- Product Grid (Responsive 2 / 3 / 4 columns) -->
+            <div class="product-grid" id="productGrid">
+                <!-- Dynamically populated by app.js from Firestore -->
+            </div>
         </section>
 
         <!-- Luxury Editorial Footer (Razorpay & Compliance) -->
@@ -1242,6 +1245,6 @@
     <canvas id="starburstCanvas" class="starburst-canvas"></canvas>
 
     <!-- Modular Application Logic -->
-    <script type="module" src="app.js?v=20261221c"></script>
+    <script type="module" src="app.js?v=20261221d"></script>
 </body>
 </html>
