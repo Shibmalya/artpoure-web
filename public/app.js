@@ -14,6 +14,7 @@ import {
     doc,
     setDoc,
     getDoc,
+    deleteDoc,
     query,
     where,
     serverTimestamp,
@@ -256,7 +257,13 @@ const elements = {
     searchContainer: document.getElementById('searchContainer'),
     searchInput: document.getElementById('searchInput'),
     themeToggleBtn: document.getElementById('themeToggleBtn'),
+    wishlistHeaderBtn: document.getElementById('wishlistHeaderBtn'),
     wishlistBadge: document.getElementById('wishlistBadge'),
+    wishlistDrawerOverlay: document.getElementById('wishlistDrawerOverlay'),
+    closeWishlistBtn: document.getElementById('closeWishlistBtn'),
+    wishlistItemsList: document.getElementById('wishlistItemsList'),
+    wishlistCountLabel: document.getElementById('wishlistCountLabel'),
+    wishlistContinueBtn: document.getElementById('wishlistContinueBtn'),
     cartBadge: document.getElementById('cartBadge'),
     cartDrawerOverlay: document.getElementById('cartDrawerOverlay'),
     cartTab: document.getElementById('cartTab'),
@@ -454,6 +461,7 @@ async function init() {
     renderAppointmentsList();
     renderOrdersList();
     updateBadges();
+    setupHistoryNavigation();
 }
 
 // --- AVAILABILITY & LIVE INVENTORY SOURCE OF TRUTH HELPERS ---
@@ -736,7 +744,7 @@ function renderCuratedPicks() {
             product.category === 'HAND_PRINTED' ||
             product.category === 'HAND_PAINTED' ||
             (product.fullName && product.fullName.toLowerCase().includes('hand-paint'));
-        const badgeLabel = isArtclusive ? '1-OF-1 ARTCLUSIVE' : (product.isCurated ? "CURATOR'S PICK" : 'HAUTE EDIT');
+        const badgeLabel = isArtclusive ? '1-OF-1 ARTCLUSIVE' : (product.isCurated ? "CURATOR'S PICK" : 'SIGNATURE EDIT');
         const isSoldOut = !isVariantAvailable(variant);
         const safeProdId = escapeHtml(product.id);
         const safeFullName = escapeHtml(product.fullName);
@@ -806,18 +814,27 @@ export function openWaitlistModal(categoryName = '') {
     }
     if (err) err.style.display = 'none';
 
+    overlay.classList.remove('u-hidden');
     overlay.style.display = 'flex';
     overlay.dataset.targetCategory = categoryName || state.selectedSubCategory || state.selectedCategory;
     overlay.dataset.formattedCat = formattedCat;
+    pushViewHash('waitlist', '#waitlist');
 }
 window.openWaitlistModal = openWaitlistModal;
 
-export function closeWaitlistModal() {
+export function closeWaitlistModal(fromHistory = false) {
+    if (!fromHistory && history.state?.artpoureView === 'waitlist') {
+        history.back();
+        return;
+    }
     const overlay = document.getElementById('waitlistModalOverlay');
     const formView = document.getElementById('waitlistFormView');
     const successView = document.getElementById('waitlistSuccessView');
     const err = document.getElementById('waitlistContactError');
-    if (overlay) overlay.style.display = 'none';
+    if (overlay) {
+        overlay.style.display = 'none';
+        overlay.classList.add('u-hidden');
+    }
     if (formView) formView.style.display = 'block';
     if (successView) successView.style.display = 'none';
     if (err) err.style.display = 'none';
@@ -1001,10 +1018,10 @@ function renderCatalog() {
         elements.productGrid.innerHTML = `
             <div class="coming-soon-card">
                 <div class="coming-soon-sparkle">✦</div>
-                <div class="coming-soon-tag">ARTPOURE ATELIER</div>
+                <div class="coming-soon-tag">ARTPOURE STUDIO</div>
                 <h2 class="coming-soon-title">COMING SOON</h2>
                 <p class="coming-soon-desc">
-                    We are currently curating handloom masterweaves and bespoke heirlooms for <strong>${safeCatDisplay}</strong>.
+                    We are currently preparing new handloom and hand-painted sarees for <strong>${safeCatDisplay}</strong>.
                 </p>
                 <div class="coming-soon-actions">
                     <button class="empty-action-btn empty-btn-gold" id="btnEmptyWaitlist" data-category="${safeCatAttr}" type="button">
@@ -1024,7 +1041,7 @@ function renderCatalog() {
             openWaitlistModal(cat);
         });
         document.getElementById('btnEmptyConsult')?.addEventListener('click', () => {
-            if (elements.consultationOverlay) elements.consultationOverlay.style.display = 'flex';
+            openConsultationModal();
         });
         document.getElementById('btnEmptyExplore')?.addEventListener('click', () => {
             state.selectedCategory = 'FOR_YOU';
@@ -1172,23 +1189,11 @@ function attachCardEventListeners() {
             if (e.target.closest('.swatch-dot') || e.target.closest('.wishlist-btn') || e.target.closest('.quick-add-btn')) {
                 return;
             }
-            const id = card.dataset.productId;
+            const id = card.dataset.id || card.dataset.productId;
             const item = state.products.find(p => p.id === id);
             if (!item) return;
 
-            const isHandcrafted = item.category === 'CUSTOM' ||
-                item.category === 'HAND_PRINTED' ||
-                item.category === 'HAND_PAINTED' ||
-                (item.fullName && (item.fullName.toLowerCase().includes('hand-paint') || item.fullName.toLowerCase().includes('hand-print') || item.fullName.toLowerCase().includes('handcrafted') || item.fullName.toLowerCase().includes('hand-craft') || item.fullName.toLowerCase().includes('handloom'))) ||
-                (item.editorialTitle && item.editorialTitle.toLowerCase().includes('hand')) ||
-                (item.description && (item.description.toLowerCase().includes('hand-painted') || item.description.toLowerCase().includes('hand-printed') || item.description.toLowerCase().includes('handcrafted')));
-
-            if (isHandcrafted) {
-                const rect = card.getBoundingClientRect();
-                navigateToArtClusiveProduct(item, rect);
-            } else {
-                openEditorialPage(item);
-            }
+            openEditorialPage(item);
         });
     });
 
@@ -1261,11 +1266,91 @@ function updateCartQuantity(index, delta) {
 
 function openCartDrawer() {
     renderCartDrawer();
-    elements.cartDrawerOverlay.classList.add('open');
+    elements.cartDrawerOverlay?.classList.add('open');
+    elements.cartDrawerOverlay?.setAttribute('aria-hidden', 'false');
+    pushViewHash('cart', '#bag');
 }
 
-function closeCartDrawer() {
-    elements.cartDrawerOverlay.classList.remove('open');
+function closeCartDrawer(fromHistory = false) {
+    if (!fromHistory && history.state?.artpoureView === 'cart') {
+        history.back();
+        return;
+    }
+    elements.cartDrawerOverlay?.classList.remove('open');
+    elements.cartDrawerOverlay?.setAttribute('aria-hidden', 'true');
+}
+
+function openWishlistDrawer() {
+    renderWishlistDrawer();
+    elements.wishlistDrawerOverlay?.classList.add('open');
+    elements.wishlistDrawerOverlay?.setAttribute('aria-hidden', 'false');
+    pushViewHash('wishlist', '#wishlist');
+}
+
+function closeWishlistDrawer(fromHistory = false) {
+    if (!fromHistory && history.state?.artpoureView === 'wishlist') {
+        history.back();
+        return;
+    }
+    elements.wishlistDrawerOverlay?.classList.remove('open');
+    elements.wishlistDrawerOverlay?.setAttribute('aria-hidden', 'true');
+}
+
+function renderWishlistDrawer() {
+    const list = elements.wishlistItemsList;
+    const countLabel = elements.wishlistCountLabel;
+    if (!list) return;
+    const saved = state.products.filter(p => state.wishlist.has(p.id));
+    if (countLabel) countLabel.textContent = String(saved.length);
+    if (saved.length === 0) {
+        list.innerHTML = `
+            <div class="cart-empty-msg">
+                <p class="cart-empty-title">YOUR WISHLIST IS EMPTY</p>
+                <p class="cart-empty-sub">Tap the heart on any saree to save it here.</p>
+            </div>
+        `;
+        return;
+    }
+    list.innerHTML = saved.map(product => {
+        const variant = (product.variants && product.variants[state.selectedVariants[product.id] || 0]) || (product.variants && product.variants[0]) || {};
+        const isSoldOut = !isVariantAvailable(variant);
+        const safeId = escapeHtml(product.id);
+        return `
+            <div class="cart-item wishlist-item-card" data-wishlist-open-id="${safeId}">
+                <img src="${safeUrl(variant.imageUrl || product.imageUrl)}" class="cart-item-img ${isSoldOut ? 'card-img-dimmed' : ''}" alt="${escapeHtml(product.fullName || product.editorialTitle)}">
+                <div class="cart-item-details">
+                    <p class="cart-item-title">${escapeHtml(product.editorialTitle)}</p>
+                    <p class="cart-item-variant-sub">${escapeHtml(product.fullName || '')}</p>
+                    <p class="cart-item-price">₹${Number(product.priceInr || 0).toLocaleString('en-IN')}</p>
+                    <div class="wishlist-item-actions">
+                        <button type="button" class="wishlist-move-btn" data-wishlist-view-id="${safeId}">VIEW</button>
+                        <button type="button" class="wishlist-remove-btn" data-wishlist-remove-id="${safeId}">REMOVE</button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+    list.querySelectorAll('[data-wishlist-remove-id]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.wishlistRemoveId;
+            state.wishlist.delete(id);
+            localStorage.setItem('artpoure_wishlist', JSON.stringify([...state.wishlist]));
+            updateBadges();
+            renderWishlistDrawer();
+            renderCatalog();
+        });
+    });
+    list.querySelectorAll('[data-wishlist-view-id], .wishlist-item-card').forEach(el => {
+        el.addEventListener('click', (e) => {
+            if (e.target.closest('[data-wishlist-remove-id]')) return;
+            const id = el.dataset.wishlistViewId || el.dataset.wishlistOpenId;
+            const prod = state.products.find(p => p.id === id);
+            if (!prod) return;
+            closeWishlistDrawer(true);
+            openEditorialPage(prod, { replace: true });
+        });
+    });
 }
 
 function renderCartDrawer() {
@@ -1273,7 +1358,7 @@ function renderCartDrawer() {
         elements.cartItemsList.innerHTML = `
             <div class="cart-empty-msg">
                 <p class="cart-empty-title">YOUR BAG IS EMPTY</p>
-                <p class="cart-empty-sub">Explore our handcrafted Banarasi &amp; Kanjeevaram weaves.</p>
+                <p class="cart-empty-sub">Explore our hand-painted sarees and Indian handlooms.</p>
             </div>
         `;
         elements.cartTotalSum.textContent = "₹0";
@@ -1343,9 +1428,21 @@ function renderCartDrawer() {
 }
 
 function updateBadges() {
-    elements.wishlistBadge.textContent = state.wishlist.size;
+    const wishCount = state.wishlist.size;
+    if (elements.wishlistBadge) {
+        elements.wishlistBadge.textContent = wishCount;
+        elements.wishlistBadge.style.display = wishCount > 0 ? 'flex' : 'none';
+    }
     const cartCount = state.cart.reduce((sum, item) => sum + item.quantity, 0);
-    elements.cartBadge.textContent = cartCount;
+    if (elements.cartBadge) {
+        elements.cartBadge.textContent = cartCount;
+        elements.cartBadge.style.display = cartCount > 0 ? 'flex' : 'none';
+    }
+    const editorialCartBadge = document.getElementById('editorialCartBadge');
+    if (editorialCartBadge) {
+        editorialCartBadge.textContent = cartCount;
+        editorialCartBadge.style.display = cartCount > 0 ? 'flex' : 'none';
+    }
 }
 
 // --- AUTO-CYCLING NEW ARRIVALS HERO (Matches Android Jetpack Compose HorizontalPager) ---
@@ -1401,18 +1498,7 @@ function setupHeroShowcase() {
         const currentPool = getHeroShowcasePool();
         const currentProd = currentPool[currentHeroIndex];
         if (!currentProd) return;
-
-        const isHandcrafted = currentProd.category === 'CUSTOM' ||
-            currentProd.category === 'HAND_PRINTED' ||
-            currentProd.category === 'HAND_PAINTED' ||
-            (currentProd.fullName && (currentProd.fullName.toLowerCase().includes('hand-paint') || currentProd.fullName.toLowerCase().includes('hand-print') || currentProd.fullName.toLowerCase().includes('handcrafted') || currentProd.fullName.toLowerCase().includes('hand-craft') || currentProd.fullName.toLowerCase().includes('handloom'))) ||
-            (currentProd.editorialTitle && currentProd.editorialTitle.toLowerCase().includes('hand')) ||
-            (currentProd.description && (currentProd.description.toLowerCase().includes('hand-painted') || currentProd.description.toLowerCase().includes('hand-printed') || currentProd.description.toLowerCase().includes('handcrafted')));
-
-        if (isHandcrafted) {
-            const rect = heroCard.getBoundingClientRect();
-            navigateToArtClusiveProduct(currentProd, rect);
-        }
+        openEditorialPage(currentProd);
     };
 }
 
@@ -1599,38 +1685,31 @@ function setupEventListeners() {
 
     // Bottom Navigation switching between Collection & ArtClusive
     elements.collectionTab.addEventListener('click', () => {
-        elements.collectionTab.classList.add('active');
-        if (elements.artclusiveTab) elements.artclusiveTab.classList.remove('active');
-        if (elements.mainContent) elements.mainContent.style.display = 'block';
-        if (elements.artclusivePage) elements.artclusivePage.style.display = 'none';
-        if (elements.checkoutPage) elements.checkoutPage.style.display = 'none';
-        document.body.classList.remove('artclusive-mode');
-        document.body.classList.remove('checkout-mode');
-        if (elements.brandTitle) elements.brandTitle.textContent = 'ARTPOURE';
-        if (elements.brandTagline) elements.brandTagline.textContent = 'HAUTE ETHNIC EDITORIAL';
-        updateAmbientVideo();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showCollectionView(false);
     });
 
     if (elements.artclusiveTab) {
         elements.artclusiveTab.addEventListener('click', () => {
             const rect = elements.artclusiveTab.getBoundingClientRect();
             triggerStarburstTransition(rect, () => {
-                // Peak supernova burst callback (reveal ArtClusive page)
-                elements.artclusiveTab.classList.add('active');
-                elements.collectionTab.classList.remove('active');
-                if (elements.mainContent) elements.mainContent.style.display = 'none';
-                if (elements.artclusivePage) elements.artclusivePage.style.display = 'block';
-                if (elements.checkoutPage) elements.checkoutPage.style.display = 'none';
-                document.body.classList.add('artclusive-mode');
-                document.body.classList.remove('checkout-mode');
-                if (elements.brandTitle) elements.brandTitle.textContent = 'ARTCLUSIVE';
-                if (elements.brandTagline) elements.brandTagline.textContent = 'ONE-OF-A-KIND HANDLOOM EDITIONS';
-                updateAmbientVideo();
-                renderVaultPieces();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                showArtClusiveView(false);
             });
         });
+    }
+
+    if (elements.wishlistHeaderBtn) {
+        elements.wishlistHeaderBtn.addEventListener('click', openWishlistDrawer);
+    }
+    if (elements.closeWishlistBtn) {
+        elements.closeWishlistBtn.addEventListener('click', () => closeWishlistDrawer());
+    }
+    if (elements.wishlistDrawerOverlay) {
+        elements.wishlistDrawerOverlay.addEventListener('click', (e) => {
+            if (e.target === elements.wishlistDrawerOverlay) closeWishlistDrawer();
+        });
+    }
+    if (elements.wishlistContinueBtn) {
+        elements.wishlistContinueBtn.addEventListener('click', () => closeWishlistDrawer());
     }
 
     elements.cartTab.addEventListener('click', () => {
@@ -1726,7 +1805,10 @@ function setupEventListeners() {
     // Return to Store from Order Success Modal
     if (elements.returnToStoreBtn) {
         elements.returnToStoreBtn.addEventListener('click', () => {
-            if (elements.orderSuccessModal) elements.orderSuccessModal.style.display = 'none';
+            if (elements.orderSuccessModal) {
+                elements.orderSuccessModal.style.display = 'none';
+                elements.orderSuccessModal.classList.add('u-hidden');
+            }
             closeCheckoutScreen();
         });
     }
@@ -1803,7 +1885,7 @@ function setupEventListeners() {
                 }
             }
 
-            elements.consultationOverlay.classList.add('open');
+            openConsultationModal();
         });
     }
 
@@ -1874,13 +1956,13 @@ function setupEventListeners() {
 
     if (elements.closeConsultationBtn && elements.consultationOverlay) {
         elements.closeConsultationBtn.addEventListener('click', () => {
-            elements.consultationOverlay.classList.remove('open');
+            closeConsultationModal();
         });
     }
     if (elements.consultationOverlay) {
         elements.consultationOverlay.addEventListener('click', (e) => {
             if (e.target === elements.consultationOverlay) {
-                elements.consultationOverlay.classList.remove('open');
+                closeConsultationModal();
             }
         });
     }
@@ -1989,7 +2071,7 @@ function setupEventListeners() {
                 console.warn("Firestore appointment sync fallback:", err);
             }
 
-            elements.consultationOverlay.classList.remove('open');
+            closeConsultationModal();
             renderAppointmentsList();
             alert(`Consultation Confirmed for ${date}${weaveSuffix}! View under Order & Consultation History.`);
         });
@@ -2153,24 +2235,22 @@ function setupEventListeners() {
 
     if (elements.menuOrderHistory) {
         elements.menuOrderHistory.addEventListener('click', () => {
-            if (elements.profileModalOverlay) elements.profileModalOverlay.classList.remove('open');
-            openHistoryModal('orders');
+            closeProfileModal(true);
+            openHistoryModal('orders', { replace: true });
         });
     }
 
     if (elements.menuSavedAddresses) {
         elements.menuSavedAddresses.addEventListener('click', () => {
-            if (elements.profileModalOverlay) elements.profileModalOverlay.classList.remove('open');
-            openAddressModal();
+            closeProfileModal(true);
+            openAddressModal({ replace: true });
         });
     }
 
     if (elements.menuWishlist) {
         elements.menuWishlist.addEventListener('click', () => {
-            if (elements.profileModalOverlay) elements.profileModalOverlay.classList.remove('open');
-            if (elements.wishlistHeaderBtn) {
-                elements.wishlistHeaderBtn.click();
-            }
+            closeProfileModal(true);
+            openWishlistDrawer();
         });
     }
 
@@ -2236,18 +2316,12 @@ function setupEventListeners() {
     document.getElementById('bannerVaultBtn')?.addEventListener('click', (e) => {
         const rect = e.currentTarget.getBoundingClientRect();
         triggerStarburstTransition(rect, () => {
-            if (elements.artclusiveTab) elements.artclusiveTab.classList.add('active');
-            if (elements.collectionTab) elements.collectionTab.classList.remove('active');
-            if (elements.mainContent) elements.mainContent.style.display = 'none';
-            if (elements.artclusivePage) elements.artclusivePage.style.display = 'block';
-            document.body.classList.add('artclusive-mode');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            renderVaultPieces();
+            showArtClusiveView(false);
         });
     });
 
     document.getElementById('bannerCommissionBtn')?.addEventListener('click', () => {
-        if (elements.consultationOverlay) elements.consultationOverlay.style.display = 'flex';
+        openConsultationModal();
     });
 
     // Waitlist Modal Actions
@@ -2374,9 +2448,14 @@ export function openProfileModal() {
         console.warn("Profile display update error:", e);
     }
     overlay.classList.add('open');
+    pushViewHash('profile', '#profile');
 }
 
-export function closeProfileModal() {
+export function closeProfileModal(fromHistory = false) {
+    if (!fromHistory && history.state?.artpoureView === 'profile') {
+        history.back();
+        return;
+    }
     const overlay = document.getElementById('profileModalOverlay') || elements.profileModalOverlay;
     if (overlay) overlay.classList.remove('open');
 }
@@ -2630,8 +2709,10 @@ function updateProfileModalDisplay() {
 
     // Saved Addresses count subtitle
     if (elements.profileAddressCountSub) {
-        const addrCount = (state.savedAddresses && state.savedAddresses.length) || 3;
-        elements.profileAddressCountSub.textContent = `${addrCount} addresses saved • View & edit`;
+        const addrCount = Array.isArray(state.savedAddresses) ? state.savedAddresses.length : 0;
+        elements.profileAddressCountSub.textContent = addrCount === 0
+            ? 'No saved addresses • Tap to add'
+            : (addrCount === 1 ? '1 address saved • View & edit' : `${addrCount} addresses saved • View & edit`);
     }
 
     // Appearance theme subtitle
@@ -2656,24 +2737,39 @@ function updateProfileModalDisplay() {
 
 // --- CHECKOUT & VALIDATION ENGINE (1:1 with Android CheckoutScreen.kt) ---
 
-function openCheckoutScreen() {
-    closeCartDrawer();
+function openCheckoutScreen(options = {}) {
+    closeCartDrawer(true);
     document.body.classList.add('checkout-mode');
 
     if (elements.mainContent) elements.mainContent.style.display = 'none';
-    if (elements.artclusivePage) elements.artclusivePage.style.display = 'none';
-    if (elements.checkoutPage) elements.checkoutPage.style.display = 'block';
+    if (elements.artclusivePage) {
+        elements.artclusivePage.style.display = 'none';
+        elements.artclusivePage.classList.add('u-hidden');
+    }
+    if (elements.checkoutPage) {
+        elements.checkoutPage.classList.remove('u-hidden');
+        elements.checkoutPage.style.display = 'block';
+    }
+    if (!options.fromHistory) {
+        pushViewHash('checkout', '#checkout', {}, Boolean(options.replace));
+    }
 
     const checkoutContainer = document.querySelector('.checkout-container');
 
     if (state.cart.length === 0) {
-        if (elements.checkoutEmptyState) elements.checkoutEmptyState.style.display = 'block';
+        if (elements.checkoutEmptyState) {
+            elements.checkoutEmptyState.classList.remove('u-hidden');
+            elements.checkoutEmptyState.style.display = 'block';
+        }
         if (checkoutContainer) checkoutContainer.style.display = 'none';
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
     }
 
-    if (elements.checkoutEmptyState) elements.checkoutEmptyState.style.display = 'none';
+    if (elements.checkoutEmptyState) {
+        elements.checkoutEmptyState.style.display = 'none';
+        elements.checkoutEmptyState.classList.add('u-hidden');
+    }
     if (checkoutContainer) checkoutContainer.style.display = 'grid';
 
     // Auto-fetch profile name and phone only if explicitly set by user or auth provider
@@ -2695,26 +2791,26 @@ function openCheckoutScreen() {
         elements.checkoutReceiverPhone.value = profilePhone;
     }
 
-    // Load saved address from LocalStorage if available or sensible defaults
+    // Load saved address from LocalStorage only when user actually saved one (no mock defaults)
     try {
         const savedAddr = JSON.parse(localStorage.getItem('artpoure_delivery_address') || '{}');
-        if (elements.checkoutHouseFlat && !elements.checkoutHouseFlat.value) {
-            elements.checkoutHouseFlat.value = savedAddr.houseFlat || 'Flat 4B, Emerald Residency';
+        if (elements.checkoutHouseFlat && !elements.checkoutHouseFlat.value && savedAddr.houseFlat) {
+            elements.checkoutHouseFlat.value = savedAddr.houseFlat;
         }
-        if (elements.checkoutFloor && !elements.checkoutFloor.value) {
-            elements.checkoutFloor.value = savedAddr.floor || '4th Floor';
+        if (elements.checkoutFloor && !elements.checkoutFloor.value && savedAddr.floor) {
+            elements.checkoutFloor.value = savedAddr.floor;
         }
-        if (elements.checkoutStreet && !elements.checkoutStreet.value) {
-            elements.checkoutStreet.value = savedAddr.street || '289 Outer Ring Road';
+        if (elements.checkoutStreet && !elements.checkoutStreet.value && savedAddr.street) {
+            elements.checkoutStreet.value = savedAddr.street;
         }
-        if (elements.checkoutArea && !elements.checkoutArea.value) {
-            elements.checkoutArea.value = savedAddr.area || 'Horamavu';
+        if (elements.checkoutArea && !elements.checkoutArea.value && savedAddr.area) {
+            elements.checkoutArea.value = savedAddr.area;
         }
-        if (elements.checkoutCity && !elements.checkoutCity.value) {
-            elements.checkoutCity.value = savedAddr.city || 'Bengaluru';
+        if (elements.checkoutCity && !elements.checkoutCity.value && savedAddr.city) {
+            elements.checkoutCity.value = savedAddr.city;
         }
-        if (elements.checkoutPinCode && !elements.checkoutPinCode.value) {
-            elements.checkoutPinCode.value = savedAddr.pinCode || '560043';
+        if (elements.checkoutPinCode && !elements.checkoutPinCode.value && savedAddr.pinCode) {
+            elements.checkoutPinCode.value = savedAddr.pinCode;
         }
     } catch (e) {
         // Ignore JSON parse error
@@ -2727,11 +2823,21 @@ function openCheckoutScreen() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function closeCheckoutScreen() {
+function closeCheckoutScreen(fromHistory = false) {
+    if (!fromHistory && history.state?.artpoureView === 'checkout') {
+        history.back();
+        return;
+    }
     document.body.classList.remove('checkout-mode');
-    if (elements.checkoutPage) elements.checkoutPage.style.display = 'none';
+    if (elements.checkoutPage) {
+        elements.checkoutPage.style.display = 'none';
+        elements.checkoutPage.classList.add('u-hidden');
+    }
     if (document.body.classList.contains('artclusive-mode')) {
-        if (elements.artclusivePage) elements.artclusivePage.style.display = 'block';
+        if (elements.artclusivePage) {
+            elements.artclusivePage.classList.remove('u-hidden');
+            elements.artclusivePage.style.display = 'block';
+        }
     } else {
         if (elements.mainContent) elements.mainContent.style.display = 'block';
     }
@@ -3637,27 +3743,34 @@ function updateViewerPillUI(count) {
 }
 
 function stopViewerPresence() {
-    if (currentViewerHeartbeat) {
-        clearInterval(currentViewerHeartbeat);
-        currentViewerHeartbeat = null;
+    try {
+        if (currentViewerHeartbeat) {
+            clearInterval(currentViewerHeartbeat);
+            currentViewerHeartbeat = null;
+        }
+        if (currentViewerUnsubscribe) {
+            currentViewerUnsubscribe();
+            currentViewerUnsubscribe = null;
+        }
+        if (currentViewerDocRef) {
+            const ref = currentViewerDocRef;
+            currentViewerDocRef = null;
+            if (typeof deleteDoc === 'function') {
+                Promise.resolve(deleteDoc(ref)).catch(() => {});
+            }
+        }
+        const pill = document.getElementById('editorialLiveViewersPill');
+        if (pill) pill.style.display = 'none';
+    } catch (e) {
+        console.warn('Viewer presence cleanup skipped:', e);
     }
-    if (currentViewerUnsubscribe) {
-        currentViewerUnsubscribe();
-        currentViewerUnsubscribe = null;
-    }
-    if (currentViewerDocRef) {
-        deleteDoc(currentViewerDocRef).catch(() => {});
-        currentViewerDocRef = null;
-    }
-    const pill = document.getElementById('editorialLiveViewersPill');
-    if (pill) pill.style.display = 'none';
 }
 
 window.addEventListener('beforeunload', () => {
     stopViewerPresence();
 });
 
-function openEditorialPage(product) {
+function openEditorialPage(product, options = {}) {
     if (!product) return;
     currentEditorialProduct = product;
     currentEditorialVariantIdx = 0;
@@ -3666,14 +3779,25 @@ function openEditorialPage(product) {
 
     updateEditorialPageContent();
     startViewerPresence(product.id);
+    overlay.classList.remove('u-hidden');
     overlay.style.display = 'flex';
     document.body.style.overflow = 'hidden';
+    if (!options.fromHistory) {
+        pushViewHash('product', `#product/${encodeURIComponent(product.id)}`, { productId: product.id }, Boolean(options.replace));
+    }
 }
 
-function closeEditorialPage() {
+function closeEditorialPage(fromHistory = false) {
+    if (!fromHistory && history.state?.artpoureView === 'product') {
+        history.back();
+        return;
+    }
     stopViewerPresence();
     const overlay = document.getElementById('editorialDetailPage');
-    if (overlay) overlay.style.display = 'none';
+    if (overlay) {
+        overlay.style.display = 'none';
+        overlay.classList.add('u-hidden');
+    }
     currentEditorialProduct = null;
     document.body.style.overflow = '';
 }
@@ -3875,12 +3999,12 @@ function updateEditorialPageContent() {
 // Setup Editorial Page Action Deck Events
 function setupEditorialPageEvents() {
     const closeBtn = document.getElementById('closeEditorialBtn');
-    if (closeBtn) closeBtn.addEventListener('click', closeEditorialPage);
+    if (closeBtn) closeBtn.addEventListener('click', () => closeEditorialPage());
 
     const cartBtn = document.getElementById('editorialCartBtn');
     if (cartBtn) {
         cartBtn.addEventListener('click', () => {
-            closeEditorialPage();
+            closeEditorialPage(true);
             openCartDrawer();
         });
     }
@@ -3908,10 +4032,10 @@ function setupEditorialPageEvents() {
     if (consultBtn) {
         consultBtn.addEventListener('click', () => {
             const prodName = currentEditorialProduct ? currentEditorialProduct.fullName : '';
-            closeEditorialPage();
+            closeEditorialPage(true);
             const weaveInput = document.getElementById('consultWeave');
             if (weaveInput && prodName) weaveInput.value = prodName;
-            if (elements.consultationOverlay) elements.consultationOverlay.classList.add('open');
+            openConsultationModal({ replace: true });
         });
     }
 
@@ -3924,12 +4048,7 @@ function setupEditorialPageEvents() {
                 const variant = variants[currentEditorialVariantIdx] || variants[0] || {};
                 if (!isVariantAvailable(variant)) return;
                 addToCart(currentEditorialProduct.id);
-                const cartBadge = document.getElementById('editorialCartBadge');
-                if (cartBadge) {
-                    const totalCart = state.cart.reduce((sum, item) => sum + item.quantity, 0);
-                    cartBadge.textContent = totalCart;
-                    cartBadge.style.display = totalCart > 0 ? 'flex' : 'none';
-                }
+                updateBadges();
             }
         });
     }
@@ -3943,8 +4062,8 @@ function setupEditorialPageEvents() {
                 const variant = variants[currentEditorialVariantIdx] || variants[0] || {};
                 if (!isVariantAvailable(variant)) return;
                 addToCart(currentEditorialProduct.id);
-                closeEditorialPage();
-                openCheckoutScreen();
+                closeEditorialPage(true);
+                openCheckoutScreen({ replace: true });
             }
         });
     }
@@ -3965,21 +4084,7 @@ function setupArtClusiveModalEvents() {
 
 function navigateToArtClusiveProduct(product, rect) {
     triggerStarburstTransition(rect, () => {
-        // Peak supernova burst callback (reveal ArtClusive page)
-        if (elements.artclusiveTab) elements.artclusiveTab.classList.add('active');
-        if (elements.collectionTab) elements.collectionTab.classList.remove('active');
-        if (elements.mainContent) elements.mainContent.style.display = 'none';
-        if (elements.artclusivePage) elements.artclusivePage.style.display = 'block';
-        if (elements.checkoutPage) elements.checkoutPage.style.display = 'none';
-        document.body.classList.add('artclusive-mode');
-        document.body.classList.remove('checkout-mode');
-        if (elements.brandTitle) elements.brandTitle.textContent = 'ARTCLUSIVE';
-        if (elements.brandTagline) elements.brandTagline.textContent = 'ONE-OF-A-KIND HANDLOOM EDITIONS';
-        updateAmbientVideo();
-        renderVaultPieces();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-
-        // Open the full editorial page directly (zero popup)
+        showArtClusiveView(false);
         setTimeout(() => {
             openEditorialPage(product);
         }, 120);
@@ -4231,15 +4336,22 @@ function draw4PointStar(ctx, cx, cy, radius, rotation, color, alpha) {
 
 // --- ORDER & CONSULTATION HISTORY CONTROLLER ---
 
-function openHistoryModal(activeTab = 'appointments') {
+function openHistoryModal(activeTab = 'appointments', options = {}) {
     if (!elements.historyOverlay) return;
     elements.historyOverlay.classList.add('open');
     switchHistoryTab(activeTab);
     renderAppointmentsList();
     renderOrdersList();
+    if (!options.fromHistory) {
+        pushViewHash('history', '#orders', { activeTab }, Boolean(options.replace));
+    }
 }
 
-function closeHistoryModal() {
+function closeHistoryModal(fromHistory = false) {
+    if (!fromHistory && history.state?.artpoureView === 'history') {
+        history.back();
+        return;
+    }
     if (elements.historyOverlay) {
         elements.historyOverlay.classList.remove('open');
     }
@@ -4249,13 +4361,25 @@ function switchHistoryTab(tab) {
     if (tab === 'appointments') {
         if (elements.tabAppointmentsBtn) elements.tabAppointmentsBtn.classList.add('active');
         if (elements.tabOrdersBtn) elements.tabOrdersBtn.classList.remove('active');
-        if (elements.tabAppointmentsContent) elements.tabAppointmentsContent.style.display = 'block';
-        if (elements.tabOrdersContent) elements.tabOrdersContent.style.display = 'none';
+        if (elements.tabAppointmentsContent) {
+            elements.tabAppointmentsContent.classList.remove('u-hidden');
+            elements.tabAppointmentsContent.style.display = 'block';
+        }
+        if (elements.tabOrdersContent) {
+            elements.tabOrdersContent.style.display = 'none';
+            elements.tabOrdersContent.classList.add('u-hidden');
+        }
     } else {
         if (elements.tabAppointmentsBtn) elements.tabAppointmentsBtn.classList.remove('active');
         if (elements.tabOrdersBtn) elements.tabOrdersBtn.classList.add('active');
-        if (elements.tabAppointmentsContent) elements.tabAppointmentsContent.style.display = 'none';
-        if (elements.tabOrdersContent) elements.tabOrdersContent.style.display = 'block';
+        if (elements.tabAppointmentsContent) {
+            elements.tabAppointmentsContent.style.display = 'none';
+            elements.tabAppointmentsContent.classList.add('u-hidden');
+        }
+        if (elements.tabOrdersContent) {
+            elements.tabOrdersContent.classList.remove('u-hidden');
+            elements.tabOrdersContent.style.display = 'block';
+        }
     }
 }
 
@@ -4267,8 +4391,8 @@ function renderAppointmentsList() {
         list.innerHTML = `
             <div class="history-empty">
                 <div class="history-empty-icon">📅</div>
-                <h4>No Consultation Appointments</h4>
-                <p>Book a bespoke 1-on-1 consultation with our Master Atelier to view your scheduled sessions here.</p>
+                <h4>No Styling Calls Booked</h4>
+                <p>Book a 1-on-1 video call with our artists to view your scheduled sessions here.</p>
             </div>
         `;
         return;
@@ -4387,16 +4511,23 @@ function updateCurrentAddressDisplay() {
     elements.currentAddress.title = shortText;
 }
 
-function openAddressModal() {
+function openAddressModal(options = {}) {
     if (!elements.addressModalOverlay) return;
     renderSavedAddressesList();
     updateGpsIndicator();
     if (elements.newAddressForm) elements.newAddressForm.style.display = 'none';
     if (elements.toggleAddAddressBtn) elements.toggleAddAddressBtn.textContent = '+ ADD NEW';
     elements.addressModalOverlay.classList.add('open');
+    if (!options.fromHistory) {
+        pushViewHash('addresses', '#addresses', {}, Boolean(options.replace));
+    }
 }
 
-function closeAddressModal() {
+function closeAddressModal(fromHistory = false) {
+    if (!fromHistory && history.state?.artpoureView === 'addresses') {
+        history.back();
+        return;
+    }
     if (!elements.addressModalOverlay) return;
     elements.addressModalOverlay.classList.remove('open');
 }
@@ -4720,6 +4851,7 @@ export function openMapPicker() {
     elements.mapPickerOverlay.classList.add('open');
     elements.mapPickerOverlay.setAttribute('aria-hidden', 'false');
     if (elements.mapSuggestionsList) elements.mapSuggestionsList.style.display = 'none';
+    pushViewHash('map', '#map');
 
     initLeafletMapIfNeeded(startLat, startLng);
     handleMapSettle(startLat, startLng);
@@ -4736,7 +4868,11 @@ export function openMapPicker() {
     }
 }
 
-export function closeMapPicker() {
+export function closeMapPicker(fromHistory = false) {
+    if (!fromHistory && history.state?.artpoureView === 'map') {
+        history.back();
+        return;
+    }
     if (!elements.mapPickerOverlay) return;
     elements.mapPickerOverlay.classList.remove('open');
     elements.mapPickerOverlay.setAttribute('aria-hidden', 'true');
@@ -5064,7 +5200,11 @@ function goLightbox(nextIdx) {
     renderLightboxSlide();
 }
 
-function closeImageLightbox() {
+function closeImageLightbox(fromHistory = false) {
+    if (!fromHistory && history.state?.artpoureView === 'lightbox') {
+        history.back();
+        return;
+    }
     const overlay = document.getElementById('imageLightbox');
     if (!overlay) return;
     resetLightboxZoom(false);
@@ -5227,7 +5367,187 @@ function openImageLightbox(images, startIndex = 0, title = '') {
     }
 
     overlay.classList.remove('u-hidden');
+    pushViewHash('lightbox', '#photo');
     renderLightboxSlide();
+}
+
+// --- UNIFIED BROWSER HISTORY, BACK BUTTON & ESCAPE NAVIGATION ---
+function pushViewHash(view, hash, extra = {}, replace = false) {
+    try {
+        const nextState = { artpoureView: view, ...extra };
+        const same = history.state && history.state.artpoureView === view && location.hash === hash;
+        if (same && !replace) return;
+        if (replace) {
+            history.replaceState(nextState, '', hash);
+        } else {
+            history.pushState(nextState, '', hash);
+        }
+    } catch (e) {
+        // Ignore History API errors on restricted origins
+    }
+}
+
+function showCollectionView(fromHistory = false) {
+    if (elements.collectionTab) elements.collectionTab.classList.add('active');
+    if (elements.artclusiveTab) elements.artclusiveTab.classList.remove('active');
+    if (elements.mainContent) elements.mainContent.style.display = 'block';
+    if (elements.artclusivePage) {
+        elements.artclusivePage.style.display = 'none';
+        elements.artclusivePage.classList.add('u-hidden');
+    }
+    if (elements.checkoutPage) {
+        elements.checkoutPage.style.display = 'none';
+        elements.checkoutPage.classList.add('u-hidden');
+    }
+    document.body.classList.remove('artclusive-mode');
+    document.body.classList.remove('checkout-mode');
+    if (elements.brandTitle) elements.brandTitle.textContent = 'ARTPOURE';
+    if (elements.brandTagline) elements.brandTagline.textContent = 'HAND-PAINTED SAREES & HANDLOOMS';
+    updateAmbientVideo();
+    if (!fromHistory && location.hash) {
+        history.pushState({ artpoureView: 'home' }, '', location.pathname + location.search);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showArtClusiveView(fromHistory = false) {
+    if (elements.artclusiveTab) elements.artclusiveTab.classList.add('active');
+    if (elements.collectionTab) elements.collectionTab.classList.remove('active');
+    if (elements.mainContent) elements.mainContent.style.display = 'none';
+    if (elements.artclusivePage) {
+        elements.artclusivePage.classList.remove('u-hidden');
+        elements.artclusivePage.style.display = 'block';
+    }
+    if (elements.checkoutPage) {
+        elements.checkoutPage.style.display = 'none';
+        elements.checkoutPage.classList.add('u-hidden');
+    }
+    document.body.classList.add('artclusive-mode');
+    document.body.classList.remove('checkout-mode');
+    if (elements.brandTitle) elements.brandTitle.textContent = 'ARTCLUSIVE';
+    if (elements.brandTagline) elements.brandTagline.textContent = 'ONE-OF-A-KIND HANDLOOM EDITIONS';
+    updateAmbientVideo();
+    renderVaultPieces();
+    if (!fromHistory) {
+        pushViewHash('artclusive', '#artclusive');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openConsultationModal(options = {}) {
+    if (!elements.consultationOverlay) return;
+    elements.consultationOverlay.style.display = '';
+    elements.consultationOverlay.classList.add('open');
+    if (!options.fromHistory) {
+        pushViewHash('consult', '#studio-call', {}, Boolean(options.replace));
+    }
+}
+
+function closeConsultationModal(fromHistory = false) {
+    if (!fromHistory && history.state?.artpoureView === 'consult') {
+        history.back();
+        return;
+    }
+    if (!elements.consultationOverlay) return;
+    elements.consultationOverlay.classList.remove('open');
+    elements.consultationOverlay.style.display = '';
+}
+
+function syncUiFromHistoryState() {
+    const view = history.state?.artpoureView || '';
+    const hash = location.hash || '';
+
+    // Close lightbox if no longer in lightbox view
+    const lb = document.getElementById('imageLightbox');
+    if (lb && !lb.classList.contains('u-hidden') && view !== 'lightbox' && hash !== '#photo') {
+        closeImageLightbox(true);
+    }
+    if (elements.mapPickerOverlay?.classList.contains('open') && view !== 'map' && hash !== '#map') {
+        closeMapPicker(true);
+    }
+    const waitlist = document.getElementById('waitlistModalOverlay');
+    if (waitlist && waitlist.style.display === 'flex' && view !== 'waitlist' && hash !== '#waitlist') {
+        closeWaitlistModal(true);
+    }
+    if (elements.consultationOverlay?.classList.contains('open') && view !== 'consult' && hash !== '#studio-call') {
+        closeConsultationModal(true);
+    }
+    if (elements.addressModalOverlay?.classList.contains('open') && view !== 'addresses' && hash !== '#addresses') {
+        closeAddressModal(true);
+    }
+    if (elements.historyOverlay?.classList.contains('open') && view !== 'history' && hash !== '#orders') {
+        closeHistoryModal(true);
+    }
+    if (elements.profileModalOverlay?.classList.contains('open') && view !== 'profile' && hash !== '#profile') {
+        closeProfileModal(true);
+    }
+    if (elements.wishlistDrawerOverlay?.classList.contains('open') && view !== 'wishlist' && hash !== '#wishlist') {
+        closeWishlistDrawer(true);
+    }
+    if (elements.cartDrawerOverlay?.classList.contains('open') && view !== 'cart' && hash !== '#bag') {
+        closeCartDrawer(true);
+    }
+    if (elements.checkoutPage && elements.checkoutPage.style.display !== 'none' && !elements.checkoutPage.classList.contains('u-hidden') && view !== 'checkout' && hash !== '#checkout') {
+        closeCheckoutScreen(true);
+    }
+
+    // Handle Product Detail view (supports Back & Forward!)
+    const pdp = document.getElementById('editorialDetailPage');
+    const isProductHash = hash.startsWith('#product/');
+    if (view === 'product' || isProductHash) {
+        const pid = history.state?.productId || decodeURIComponent(hash.slice('#product/'.length));
+        const prod = state.products.find(p => p.id === pid);
+        if (prod && (!currentEditorialProduct || currentEditorialProduct.id !== prod.id || pdp?.classList.contains('u-hidden'))) {
+            openEditorialPage(prod, { fromHistory: true });
+        }
+    } else if (view !== 'lightbox' && hash !== '#photo') {
+        if (pdp && !pdp.classList.contains('u-hidden')) {
+            closeEditorialPage(true);
+        }
+    }
+
+    // Handle ArtClusive vs Home
+    if (view === 'artclusive' || hash === '#artclusive') {
+        showArtClusiveView(true);
+    } else if (!view || view === 'home') {
+        if (document.body.classList.contains('artclusive-mode') && !hash.startsWith('#product/')) {
+            showCollectionView(true);
+        }
+    }
+}
+
+let historyNavigationInitialized = false;
+function setupHistoryNavigation() {
+    if (historyNavigationInitialized) return;
+    historyNavigationInitialized = true;
+
+    window.addEventListener('popstate', syncUiFromHistoryState);
+
+    // Universal Escape key closes the topmost open overlay cleanly
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const lb = document.getElementById('imageLightbox');
+        if (lb && !lb.classList.contains('u-hidden')) return; // Handled by lightbox listener
+        if (elements.mapPickerOverlay?.classList.contains('open')) return; // Handled by map listener
+        const waitlist = document.getElementById('waitlistModalOverlay');
+        if (waitlist && waitlist.style.display === 'flex') { closeWaitlistModal(); return; }
+        if (elements.consultationOverlay?.classList.contains('open')) { closeConsultationModal(); return; }
+        if (elements.addressModalOverlay?.classList.contains('open')) { closeAddressModal(); return; }
+        if (elements.historyOverlay?.classList.contains('open')) { closeHistoryModal(); return; }
+        if (elements.profileModalOverlay?.classList.contains('open')) { closeProfileModal(); return; }
+        if (elements.wishlistDrawerOverlay?.classList.contains('open')) { closeWishlistDrawer(); return; }
+        if (elements.cartDrawerOverlay?.classList.contains('open')) { closeCartDrawer(); return; }
+        const pdp = document.getElementById('editorialDetailPage');
+        if (pdp && !pdp.classList.contains('u-hidden')) { closeEditorialPage(); return; }
+        if (elements.checkoutPage && elements.checkoutPage.style.display !== 'none' && !elements.checkoutPage.classList.contains('u-hidden')) {
+            closeCheckoutScreen();
+        }
+    });
+
+    // Honor deep-link hash on initial load (e.g., #product/<id> or #artclusive)
+    if (location.hash) {
+        syncUiFromHistoryState();
+    }
 }
 
 // Boot application reliably across all document loading states

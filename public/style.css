@@ -1058,12 +1058,14 @@ body {
     z-index: 200;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.3s ease;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
 }
 
 .cart-drawer-overlay.open {
     opacity: 1;
     pointer-events: auto;
+    visibility: visible;
 }
 
 .cart-drawer {
@@ -3153,7 +3155,7 @@ body.artclusive-mode .brand-title {
 
 .editorial-spec-tag {
     position: absolute;
-    bottom: 14px;
+    bottom: 32px;
     left: 16px;
     background: rgba(0,0,0,0.65);
     backdrop-filter: blur(6px);
@@ -3169,7 +3171,7 @@ body.artclusive-mode .brand-title {
 
 .editorial-gallery-dots {
     position: absolute;
-    bottom: 14px;
+    bottom: 32px;
     right: 16px;
     display: flex;
     gap: 6px;
@@ -5852,6 +5854,371 @@ html[data-theme="dark"] .brand-full-dark {
     background: #FFFFFF;
     transform: scale(1.25);
 }
+
+/* ==========================================================================
+   WEB UI AUDIT FIXES: MOBILE HEADER, HERO CONTRAST/STACK, BADGES,
+   WISHLIST DRAWER & RESPONSIVE 2-COLUMN DESKTOP PDP
+   ========================================================================== */
+
+/* Defense-in-depth against stray horizontal scroll */
+html, body {
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+/* Keep badges neat inside icons & floating bottom nav pill */
+.badge {
+    min-width: 16px;
+    width: auto;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 9px;
+    line-height: 1;
+    top: 1px;
+    right: 0;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.nav-tab .badge {
+    position: static;
+    margin-left: 2px;
+    min-width: 17px;
+    height: 17px;
+    font-size: 9px;
+    box-shadow: none;
+}
+
+.bottom-nav-pill.compact .nav-tab .badge {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    margin-left: 0;
+}
+
+/* Hero readability: subtle scrim over image & crisp counter pill */
+.hero-image-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.16) 40%, rgba(0, 0, 0, 0) 75%);
+}
+
+#heroPageCounter {
+    background: rgba(0, 0, 0, 0.52);
+    color: #F5D78E;
+    padding: 4px 10px;
+    border-radius: 999px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    letter-spacing: 1.5px;
+    flex-shrink: 0;
+}
+
+/* Ensure top eyebrow wraps cleanly & never collides with counter */
+.hero-top-meta {
+    gap: 10px;
+}
+
+/* Mobile Header + Hero Card + Category Scroll Polish */
+@media (max-width: 640px) {
+    .brand-layer {
+        padding: 10px 12px 6px;
+        gap: 6px;
+    }
+
+    .brand-lockup-row {
+        gap: 6px;
+    }
+
+    .brand-mark-img {
+        height: 24px;
+    }
+
+    .brand-title {
+        font-size: 17px;
+        letter-spacing: 2px;
+    }
+
+    .action-icons {
+        gap: 2px;
+        flex-shrink: 0;
+    }
+
+    .action-icons .icon-btn {
+        width: 32px;
+        height: 32px;
+        padding: 5px;
+    }
+
+    .action-icons .icon-btn svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .location-layer {
+        padding: 4px 12px 6px;
+    }
+
+    .main-content {
+        padding: 10px 12px 120px;
+    }
+
+    /* Stack Hero Card cleanly on mobile so text never overlaps model's face */
+    .hero-card {
+        padding: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .hero-top-meta {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        z-index: 4;
+        font-size: 9px;
+        letter-spacing: 1.2px;
+    }
+
+    .hero-top-meta > span:first-child {
+        background: rgba(0, 0, 0, 0.52);
+        color: #F5D78E;
+        padding: 4px 10px;
+        border-radius: 999px;
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+    }
+
+    .hero-image-wrap {
+        position: relative;
+        width: 100%;
+        height: 290px;
+        right: auto;
+        top: auto;
+        bottom: auto;
+        border-radius: 16px 16px 0 0;
+    }
+
+    .hero-image-wrap::after {
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.42) 100%);
+    }
+
+    .hero-info {
+        position: relative;
+        z-index: 3;
+        max-width: 100%;
+        width: 100%;
+        padding: 16px 18px 20px;
+    }
+
+    .hero-large-title {
+        font-size: 26px;
+        letter-spacing: 2px;
+    }
+
+    .hero-sub {
+        font-size: 11px;
+        margin-bottom: 10px;
+    }
+
+    .hero-price {
+        font-size: 18px;
+        margin-bottom: 12px;
+    }
+
+    .hero-btn {
+        padding: 9px 20px;
+    }
+
+    .bottom-nav-container {
+        bottom: 12px;
+        width: calc(100vw - 24px);
+        display: flex;
+        justify-content: center;
+    }
+
+    .bottom-nav-pill {
+        width: 100%;
+        max-width: 360px;
+        padding: 5px 6px;
+    }
+
+    .nav-tab {
+        font-size: 8.5px;
+        letter-spacing: 0.5px;
+        gap: 4px;
+        padding: 0 6px;
+    }
+}
+
+@media (max-width: 380px) {
+    .brand-title {
+        font-size: 15px;
+        letter-spacing: 1.5px;
+    }
+    .brand-mark-img {
+        height: 21px;
+    }
+    .action-icons .icon-btn {
+        width: 29px;
+        height: 29px;
+        padding: 4px;
+    }
+}
+
+/* Wishlist Drawer Item Polish */
+.wishlist-item-card {
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.wishlist-item-card:hover {
+    border-color: var(--accent-gold);
+}
+
+.wishlist-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.wishlist-move-btn,
+.wishlist-remove-btn {
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    transition: all 0.2s ease;
+}
+
+.wishlist-move-btn {
+    background: var(--text-primary);
+    color: var(--canvas-bg);
+    border-color: var(--text-primary);
+}
+
+.wishlist-remove-btn {
+    background: transparent;
+    color: var(--text-secondary);
+}
+
+.wishlist-remove-btn:hover {
+    border-color: #C62828;
+    color: #C62828;
+}
+
+/* Product Detail Page: keep portraits framed cleanly & 2-col layout on desktop */
+.editorial-hero-img {
+    object-position: top center;
+}
+
+.editorial-detail-overlay.u-hidden,
+.artclusive-page.u-hidden,
+.checkout-page.u-hidden,
+.waitlist-modal-overlay.u-hidden,
+.order-success-modal-overlay.u-hidden {
+    display: none;
+}
+
+@media (min-width: 860px) {
+    .editorial-nav-bar {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border-subtle);
+        height: 62px;
+        padding: 0 28px;
+    }
+
+    .editorial-nav-title {
+        color: var(--text-primary);
+        text-shadow: none;
+        font-size: 14px;
+    }
+
+    .editorial-icon-btn {
+        background: var(--surface-elevated);
+        border-color: var(--border);
+        color: var(--text-primary);
+    }
+
+    .editorial-icon-btn:hover {
+        background: var(--canvas-bg);
+    }
+
+    .editorial-content-scroll {
+        margin-top: 62px;
+        padding: 28px 32px 130px;
+        max-width: 1120px;
+        width: 100%;
+        margin-left: auto;
+        margin-right: auto;
+        display: grid;
+        grid-template-columns: minmax(340px, 460px) 1fr;
+        gap: 32px;
+        align-items: start;
+    }
+
+    .editorial-hero-box {
+        height: auto;
+        min-height: 0;
+        max-height: none;
+        aspect-ratio: 3 / 4;
+        border-radius: 18px;
+        box-shadow: var(--shadow-soft);
+        position: sticky;
+        top: 12px;
+    }
+
+    .editorial-hero-badge {
+        top: 14px;
+        left: 14px;
+    }
+
+    .editorial-spec-tag {
+        top: 14px;
+        right: 14px;
+        bottom: auto;
+        left: auto;
+    }
+
+    .editorial-gallery-dots {
+        bottom: 14px;
+        right: 14px;
+    }
+
+    .editorial-action-deck {
+        border-radius: 18px;
+        box-shadow: var(--shadow-soft);
+        border: 1px solid var(--border-subtle);
+        padding: 28px;
+        margin-top: 0;
+    }
+
+    .editorial-bottom-bar {
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        width: min(1120px, calc(100% - 48px));
+        border-radius: 18px 18px 0 0;
+        border: 1px solid var(--border-subtle);
+        border-bottom: none;
+    }
+}
+
+/* Profile & History modal breathing room on smaller laptops */
+.profile-modal {
+    max-height: calc(100vh - 40px);
+}
+
+.history-modal {
+    max-height: calc(100vh - 48px);
+}
+
 
 
 
