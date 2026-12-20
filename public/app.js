@@ -4056,21 +4056,107 @@ function updateEditorialPageContent() {
     window.__currentEditorialImages = images;
     window.__currentEditorialImageIdx = 0;
 
+    const prevBtn = document.getElementById('editorialPrevBtn');
+    const nextBtn = document.getElementById('editorialNextBtn');
+    const counterEl = document.getElementById('editorialImgCounter');
+    const hasMultiple = images.length > 1;
+
+    const setEditorialImageIndex = (nextIdx) => {
+        if (!images.length) return;
+        const wrapped = ((nextIdx % images.length) + images.length) % images.length;
+        window.__currentEditorialImageIdx = wrapped;
+        if (heroImg) heroImg.src = images[wrapped] || '';
+        if (dots) {
+            dots.querySelectorAll('.editorial-dot').forEach((d, di) => d.classList.toggle('active', di === wrapped));
+        }
+        if (counterEl) {
+            counterEl.textContent = `${String(wrapped + 1).padStart(2, '0')} / ${String(images.length).padStart(2, '0')}`;
+        }
+    };
+    window.__setEditorialImageIndex = setEditorialImageIndex;
+
+    if (prevBtn) {
+        prevBtn.classList.toggle('u-hidden', !hasMultiple);
+        prevBtn.onclick = (e) => {
+            e.stopPropagation();
+            setEditorialImageIndex((window.__currentEditorialImageIdx || 0) - 1);
+        };
+    }
+    if (nextBtn) {
+        nextBtn.classList.toggle('u-hidden', !hasMultiple);
+        nextBtn.onclick = (e) => {
+            e.stopPropagation();
+            setEditorialImageIndex((window.__currentEditorialImageIdx || 0) + 1);
+        };
+    }
+    if (counterEl) {
+        counterEl.classList.toggle('u-hidden', !hasMultiple);
+        counterEl.textContent = `01 / ${String(images.length).padStart(2, '0')}`;
+    }
+
     if (heroImg) {
-        heroImg.onclick = () => openImageLightbox(images, window.__currentEditorialImageIdx || 0, product.fullName || product.editorialTitle || 'Artpoure');
+        window.__suppressEditorialImgClick = false;
+        heroImg.onclick = () => {
+            if (window.__suppressEditorialImgClick) {
+                window.__suppressEditorialImgClick = false;
+                return;
+            }
+            openImageLightbox(images, window.__currentEditorialImageIdx || 0, product.fullName || product.editorialTitle || 'Artpoure');
+        };
+        if (heroBox && !heroBox.dataset.gallerySwipeBound) {
+            heroBox.dataset.gallerySwipeBound = 'true';
+            let startX = 0;
+            let startY = 0;
+            let tracking = false;
+            let wheelLocked = false;
+            heroBox.addEventListener('touchstart', (e) => {
+                if (!e.touches || e.touches.length !== 1) return;
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+                tracking = true;
+            }, { passive: true });
+            heroBox.addEventListener('touchend', (e) => {
+                if (!tracking || !e.changedTouches || e.changedTouches.length !== 1) return;
+                tracking = false;
+                const dx = e.changedTouches[0].clientX - startX;
+                const dy = e.changedTouches[0].clientY - startY;
+                const imgs = window.__currentEditorialImages || [];
+                if (imgs.length > 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+                    window.__suppressEditorialImgClick = true;
+                    const fn = window.__setEditorialImageIndex;
+                    if (fn) fn((window.__currentEditorialImageIdx || 0) + (dx < 0 ? 1 : -1));
+                }
+            }, { passive: true });
+            heroBox.addEventListener('wheel', (e) => {
+                const imgs = window.__currentEditorialImages || [];
+                if (imgs.length <= 1 || wheelLocked) return;
+                if (Math.abs(e.deltaX) > 18 && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+                    e.preventDefault();
+                    wheelLocked = true;
+                    const fn = window.__setEditorialImageIndex;
+                    if (fn) fn((window.__currentEditorialImageIdx || 0) + (e.deltaX > 0 ? 1 : -1));
+                    setTimeout(() => { wheelLocked = false; }, 260);
+                }
+            }, { passive: false });
+        }
     }
 
     if (dots) {
-        if (images.length > 1) {
-            dots.innerHTML = images.map((_, i) => `<span class="editorial-dot ${i === 0 ? 'active' : ''}" data-idx="${i}"></span>`).join('');
+        if (hasMultiple) {
+            dots.innerHTML = images.map((_, i) => `<span class="editorial-dot ${i === 0 ? 'active' : ''}" data-idx="${i}" role="button" tabindex="0" aria-label="Image ${i + 1}"></span>`).join('');
             dots.style.display = 'flex';
             dots.querySelectorAll('.editorial-dot').forEach(dotEl => {
-                dotEl.addEventListener('click', (e) => {
+                const go = (e) => {
                     e.stopPropagation();
                     const idx = parseInt(dotEl.dataset.idx, 10) || 0;
-                    window.__currentEditorialImageIdx = idx;
-                    if (heroImg) heroImg.src = images[idx] || '';
-                    dots.querySelectorAll('.editorial-dot').forEach((d, di) => d.classList.toggle('active', di === idx));
+                    setEditorialImageIndex(idx);
+                };
+                dotEl.addEventListener('click', go);
+                dotEl.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        go(e);
+                    }
                 });
             });
         } else {
@@ -5382,16 +5468,20 @@ function closeImageLightbox(fromHistory = false) {
     if (!overlay) return;
     resetLightboxZoom(false);
     overlay.classList.add('u-hidden');
-    // Sync back to editorial detail hero image & dot
-    const heroImg = document.getElementById('editorialHeroImg');
-    const detailDots = document.getElementById('editorialGalleryDots');
+    // Sync back to editorial detail hero image, dot & counter
     const idx = lightboxState.index;
-    window.__currentEditorialImageIdx = idx;
-    if (heroImg && lightboxState.images[idx]) {
-        heroImg.src = lightboxState.images[idx];
-    }
-    if (detailDots) {
-        detailDots.querySelectorAll('.editorial-dot').forEach((d, di) => d.classList.toggle('active', di === idx));
+    if (typeof window.__setEditorialImageIndex === 'function') {
+        window.__setEditorialImageIndex(idx);
+    } else {
+        const heroImg = document.getElementById('editorialHeroImg');
+        const detailDots = document.getElementById('editorialGalleryDots');
+        window.__currentEditorialImageIdx = idx;
+        if (heroImg && lightboxState.images[idx]) {
+            heroImg.src = lightboxState.images[idx];
+        }
+        if (detailDots) {
+            detailDots.querySelectorAll('.editorial-dot').forEach((d, di) => d.classList.toggle('active', di === idx));
+        }
     }
 }
 
@@ -5702,10 +5792,19 @@ function setupHistoryNavigation() {
 
     window.addEventListener('popstate', syncUiFromHistoryState);
 
-    // Universal Escape key closes the topmost open overlay cleanly
+    // Universal Escape + PDP inline gallery Left/Right keyboard handler
     document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape') return;
         const lb = document.getElementById('imageLightbox');
+        const pdp = document.getElementById('editorialDetailPage');
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            if (lb && !lb.classList.contains('u-hidden')) return; // Handled by lightbox listener
+            if (pdp && !pdp.classList.contains('u-hidden') && (window.__currentEditorialImages || []).length > 1) {
+                const fn = window.__setEditorialImageIndex;
+                if (fn) fn((window.__currentEditorialImageIdx || 0) + (e.key === 'ArrowRight' ? 1 : -1));
+            }
+            return;
+        }
+        if (e.key !== 'Escape') return;
         if (lb && !lb.classList.contains('u-hidden')) return; // Handled by lightbox listener
         if (elements.mapPickerOverlay?.classList.contains('open')) return; // Handled by map listener
         const waitlist = document.getElementById('waitlistModalOverlay');
@@ -5716,7 +5815,6 @@ function setupHistoryNavigation() {
         if (elements.profileModalOverlay?.classList.contains('open')) { closeProfileModal(); return; }
         if (elements.wishlistDrawerOverlay?.classList.contains('open')) { closeWishlistDrawer(); return; }
         if (elements.cartDrawerOverlay?.classList.contains('open')) { closeCartDrawer(); return; }
-        const pdp = document.getElementById('editorialDetailPage');
         if (pdp && !pdp.classList.contains('u-hidden')) { closeEditorialPage(); return; }
         if (elements.checkoutPage && elements.checkoutPage.style.display !== 'none' && !elements.checkoutPage.classList.contains('u-hidden')) {
             closeCheckoutScreen();

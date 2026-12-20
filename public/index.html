@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Artpoure • Hand-Painted Sarees &amp; Indian Handlooms</title>
     <meta name="description" content="Where fuchsia meets fabric, every brushstroke finds a home. Hand-painted sarees and Indian handlooms from across India.">
-    <link rel="stylesheet" href="style.css?v=20261221a">
+    <link rel="stylesheet" href="style.css?v=20261221b">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
@@ -357,6 +357,13 @@
                 <span class="editorial-hero-badge" id="editorialHeroBadge">HANDCRAFTED EDITION</span>
                 <span class="editorial-spec-tag" id="editorialTopLeftSpec">100% PURE SILK</span>
                 <img id="editorialHeroImg" class="editorial-hero-img" src="" alt="Editorial Piece">
+                <button type="button" class="editorial-hero-arrow editorial-hero-prev u-hidden" id="editorialPrevBtn" aria-label="Previous image">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <button type="button" class="editorial-hero-arrow editorial-hero-next u-hidden" id="editorialNextBtn" aria-label="Next image">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+                <span class="editorial-img-counter u-hidden" id="editorialImgCounter">01 / 01</span>
                 <div class="editorial-gallery-dots" id="editorialGalleryDots"></div>
             </div>
 
@@ -1235,6 +1242,6 @@
     <canvas id="starburstCanvas" class="starburst-canvas"></canvas>
 
     <!-- Modular Application Logic -->
-    <script type="module" src="app.js?v=20261221a"></script>
+    <script type="module" src="app.js?v=20261221b"></script>
 </body>
 </html>

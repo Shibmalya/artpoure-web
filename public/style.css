@@ -3240,17 +3240,81 @@ body.artclusive-mode .brand-title {
 }
 
 .editorial-dot {
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.48);
+    cursor: pointer;
     transition: all 0.2s ease;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 
 .editorial-dot.active {
-    width: 16px;
+    width: 22px;
     border-radius: 4px;
     background: #FFFFFF;
+}
+
+.editorial-hero-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 6;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.editorial-hero-arrow:hover {
+    background: rgba(0, 0, 0, 0.7);
+    transform: translateY(-50%) scale(1.06);
+}
+
+.editorial-hero-arrow.u-hidden {
+    display: none;
+}
+
+.editorial-hero-prev {
+    left: 12px;
+}
+
+.editorial-hero-next {
+    right: 12px;
+}
+
+.editorial-img-counter {
+    position: absolute;
+    bottom: 50px;
+    right: 16px;
+    z-index: 6;
+    background: rgba(0, 0, 0, 0.56);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    pointer-events: none;
+}
+
+.editorial-img-counter.u-hidden {
+    display: none;
+}
+
+.editorial-hero-box {
+    touch-action: pan-y;
 }
 
 .editorial-action-deck {
@@ -6255,6 +6319,11 @@ html, body {
 
     .editorial-gallery-dots {
         bottom: 14px;
+        right: 14px;
+    }
+
+    .editorial-img-counter {
+        bottom: 32px;
         right: 14px;
     }
 
