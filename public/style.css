@@ -5731,7 +5731,7 @@ html[data-theme="dark"] .brand-full-dark {
     flex-direction: column;
     justify-content: space-between;
     user-select: none;
-    touch-action: pan-y;
+    touch-action: none;
 }
 
 .image-lightbox.u-hidden {

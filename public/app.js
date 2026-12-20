@@ -4969,8 +4969,68 @@ document.addEventListener('click', (e) => {
     }
 });
 
-// --- FULLSCREEN SWIPEABLE PRODUCT IMAGE LIGHTBOX ---
-let lightboxState = { images: [], index: 0, title: '', bound: false, startX: 0, deltaX: 0, dragging: false };
+// --- FULLSCREEN SWIPEABLE & ZOOMABLE PRODUCT IMAGE LIGHTBOX ---
+let lightboxState = {
+    images: [],
+    index: 0,
+    title: '',
+    bound: false,
+    startX: 0,
+    deltaX: 0,
+    dragging: false,
+    scale: 1,
+    tx: 0,
+    ty: 0,
+    pinchStartDist: 0,
+    pinchStartScale: 1,
+    panStartX: 0,
+    panStartY: 0,
+    baseTx: 0,
+    baseTy: 0,
+    lastTapMs: 0,
+    isPinching: false
+};
+
+function getActiveLightboxImg() {
+    const slides = document.querySelectorAll('#lightboxTrack .lightbox-slide img');
+    return slides[lightboxState.index] || null;
+}
+
+function applyLightboxZoom(smooth = false) {
+    const img = getActiveLightboxImg();
+    if (!img) return;
+    img.style.transition = smooth ? 'transform 0.22s ease' : 'none';
+    img.style.transform = `translate(${lightboxState.tx}px, ${lightboxState.ty}px) scale(${lightboxState.scale})`;
+}
+
+function clampLightboxPan() {
+    const viewport = document.getElementById('lightboxViewport');
+    if (!viewport || lightboxState.scale <= 1.05) {
+        lightboxState.tx = 0;
+        lightboxState.ty = 0;
+        return;
+    }
+    const maxX = (viewport.clientWidth * (lightboxState.scale - 1)) / 2;
+    const maxY = (viewport.clientHeight * (lightboxState.scale - 1)) / 2;
+    lightboxState.tx = Math.max(-maxX, Math.min(maxX, lightboxState.tx));
+    lightboxState.ty = Math.max(-maxY, Math.min(maxY, lightboxState.ty));
+}
+
+function resetLightboxZoom(smooth = false) {
+    document.querySelectorAll('#lightboxTrack .lightbox-slide img').forEach(img => {
+        img.style.transition = smooth ? 'transform 0.2s ease' : 'none';
+        img.style.transform = 'translate(0px, 0px) scale(1)';
+    });
+    lightboxState.scale = 1;
+    lightboxState.tx = 0;
+    lightboxState.ty = 0;
+}
+
+function touchDistance(t1, t2) {
+    const dx = t1.clientX - t2.clientX;
+    const dy = t1.clientY - t2.clientY;
+    return Math.hypot(dx, dy);
+}
 
 function renderLightboxSlide() {
     const track = document.getElementById('lightboxTrack');
@@ -4999,6 +5059,7 @@ function renderLightboxSlide() {
 function goLightbox(nextIdx) {
     const total = lightboxState.images.length;
     if (total === 0) return;
+    resetLightboxZoom(false);
     lightboxState.index = Math.max(0, Math.min(total - 1, nextIdx));
     renderLightboxSlide();
 }
@@ -5006,6 +5067,7 @@ function goLightbox(nextIdx) {
 function closeImageLightbox() {
     const overlay = document.getElementById('imageLightbox');
     if (!overlay) return;
+    resetLightboxZoom(false);
     overlay.classList.add('u-hidden');
     // Sync back to editorial detail hero image & dot
     const heroImg = document.getElementById('editorialHeroImg');
@@ -5033,6 +5095,9 @@ function openImageLightbox(images, startIndex = 0, title = '') {
     lightboxState.images = clean;
     lightboxState.index = Math.max(0, Math.min(clean.length - 1, startIndex));
     lightboxState.title = title || 'Product image';
+    lightboxState.scale = 1;
+    lightboxState.tx = 0;
+    lightboxState.ty = 0;
 
     track.innerHTML = clean.map((src, i) => `
         <div class="lightbox-slide">
@@ -5062,26 +5127,93 @@ function openImageLightbox(images, startIndex = 0, title = '') {
             goLightbox(lightboxState.index + 1);
         });
         overlay.addEventListener('click', (e) => {
-            if (e.target === overlay || e.target.classList.contains('lightbox-slide')) {
+            if (lightboxState.scale <= 1.05 && (e.target === overlay || e.target.classList.contains('lightbox-slide'))) {
                 closeImageLightbox();
             }
         });
         if (viewport) {
+            viewport.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                if (lightboxState.scale > 1.05) {
+                    resetLightboxZoom(true);
+                } else {
+                    lightboxState.scale = 2.5;
+                    lightboxState.tx = 0;
+                    lightboxState.ty = 0;
+                    applyLightboxZoom(true);
+                }
+            });
+            viewport.addEventListener('wheel', (e) => {
+                if (overlay.classList.contains('u-hidden')) return;
+                e.preventDefault();
+                const delta = e.deltaY < 0 ? 0.25 : -0.25;
+                lightboxState.scale = Math.max(1, Math.min(4, lightboxState.scale + delta));
+                clampLightboxPan();
+                applyLightboxZoom(false);
+            }, { passive: false });
             viewport.addEventListener('touchstart', (e) => {
-                if (!e.touches || e.touches.length !== 1) return;
-                lightboxState.startX = e.touches[0].clientX;
-                lightboxState.deltaX = 0;
-                lightboxState.dragging = true;
+                if (!e.touches) return;
+                if (e.touches.length === 2) {
+                    lightboxState.isPinching = true;
+                    lightboxState.dragging = false;
+                    lightboxState.pinchStartDist = touchDistance(e.touches[0], e.touches[1]);
+                    lightboxState.pinchStartScale = lightboxState.scale;
+                } else if (e.touches.length === 1) {
+                    const now = Date.now();
+                    if (now - lightboxState.lastTapMs < 280) {
+                        if (lightboxState.scale > 1.05) resetLightboxZoom(true);
+                        else {
+                            lightboxState.scale = 2.5;
+                            lightboxState.tx = 0;
+                            lightboxState.ty = 0;
+                            applyLightboxZoom(true);
+                        }
+                        lightboxState.lastTapMs = 0;
+                        return;
+                    }
+                    lightboxState.lastTapMs = now;
+                    lightboxState.isPinching = false;
+                    lightboxState.startX = e.touches[0].clientX;
+                    lightboxState.panStartX = e.touches[0].clientX;
+                    lightboxState.panStartY = e.touches[0].clientY;
+                    lightboxState.baseTx = lightboxState.tx;
+                    lightboxState.baseTy = lightboxState.ty;
+                    lightboxState.deltaX = 0;
+                    lightboxState.dragging = true;
+                }
             }, { passive: true });
             viewport.addEventListener('touchmove', (e) => {
-                if (!lightboxState.dragging || !e.touches || e.touches.length !== 1) return;
-                lightboxState.deltaX = e.touches[0].clientX - lightboxState.startX;
-            }, { passive: true });
-            viewport.addEventListener('touchend', () => {
+                if (!e.touches) return;
+                if (e.touches.length === 2 && lightboxState.isPinching && lightboxState.pinchStartDist > 0) {
+                    e.preventDefault();
+                    const dist = touchDistance(e.touches[0], e.touches[1]);
+                    lightboxState.scale = Math.max(1, Math.min(4, lightboxState.pinchStartScale * (dist / lightboxState.pinchStartDist)));
+                    clampLightboxPan();
+                    applyLightboxZoom(false);
+                } else if (e.touches.length === 1 && lightboxState.dragging) {
+                    if (lightboxState.scale > 1.05) {
+                        e.preventDefault();
+                        lightboxState.tx = lightboxState.baseTx + (e.touches[0].clientX - lightboxState.panStartX);
+                        lightboxState.ty = lightboxState.baseTy + (e.touches[0].clientY - lightboxState.panStartY);
+                        clampLightboxPan();
+                        applyLightboxZoom(false);
+                    } else {
+                        lightboxState.deltaX = e.touches[0].clientX - lightboxState.startX;
+                    }
+                }
+            }, { passive: false });
+            viewport.addEventListener('touchend', (e) => {
+                if (lightboxState.isPinching && (!e.touches || e.touches.length < 2)) {
+                    lightboxState.isPinching = false;
+                    if (lightboxState.scale <= 1.05) resetLightboxZoom(true);
+                    return;
+                }
                 if (!lightboxState.dragging) return;
                 lightboxState.dragging = false;
-                if (lightboxState.deltaX < -45) goLightbox(lightboxState.index + 1);
-                else if (lightboxState.deltaX > 45) goLightbox(lightboxState.index - 1);
+                if (lightboxState.scale <= 1.05) {
+                    if (lightboxState.deltaX < -45) goLightbox(lightboxState.index + 1);
+                    else if (lightboxState.deltaX > 45) goLightbox(lightboxState.index - 1);
+                }
                 lightboxState.deltaX = 0;
             });
         }
