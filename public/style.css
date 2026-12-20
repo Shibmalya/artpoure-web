@@ -19,10 +19,10 @@
     --dark-charcoal: #1A1A1A;
     --pill-bg: rgba(255, 255, 255, 0.92);
     --pill-border: rgba(220, 216, 208, 0.85);
-    --header-glass-bg: rgba(247, 246, 242, 0.68);
-    --scrim-gradient: linear-gradient(180deg, rgba(247, 246, 242, 0.22) 0%, rgba(247, 246, 242, 0.42) 52%, rgba(247, 246, 242, 0.70) 100%);
-    --ambient-video-opacity: 0.85;
-    --ambient-video-filter: saturate(1.12) contrast(1.05);
+    --header-glass-bg: rgba(247, 246, 242, 0.52);
+    --scrim-gradient: linear-gradient(180deg, rgba(247, 246, 242, 0.08) 0%, rgba(247, 246, 242, 0.16) 55%, rgba(247, 246, 242, 0.34) 100%);
+    --ambient-video-opacity: 1;
+    --ambient-video-filter: saturate(1.18) contrast(1.08);
     --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.05);
     --shadow-floating: 0 12px 36px rgba(0, 0, 0, 0.08);
 
@@ -48,9 +48,9 @@
     --dark-charcoal: #141311;
     --pill-bg: rgba(30, 29, 27, 0.92);
     --pill-border: rgba(46, 44, 40, 0.85);
-    --header-glass-bg: rgba(20, 19, 17, 0.72);
-    --scrim-gradient: linear-gradient(180deg, rgba(20, 19, 17, 0.28) 0%, rgba(20, 19, 17, 0.50) 55%, rgba(20, 19, 17, 0.78) 100%);
-    --ambient-video-opacity: 0.62;
+    --header-glass-bg: rgba(20, 19, 17, 0.52);
+    --scrim-gradient: linear-gradient(180deg, rgba(20, 19, 17, 0.10) 0%, rgba(20, 19, 17, 0.22) 55%, rgba(20, 19, 17, 0.42) 100%);
+    --ambient-video-opacity: 0.9;
     --ambient-video-filter: none;
     --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.45);
     --shadow-floating: 0 12px 36px rgba(0, 0, 0, 0.55);
