@@ -280,6 +280,8 @@ const elements = {
     cartItemsList: document.getElementById('cartItemsList'),
     cartTotalSum: document.getElementById('cartTotalSum'),
     starburstCanvas: document.getElementById('starburstCanvas'),
+    floatingBrandPill: document.getElementById('floatingBrandPill'),
+    floatingBrandTitle: document.getElementById('floatingBrandTitle'),
     brandTitle: document.querySelector('.brand-title'),
     brandTagline: document.querySelector('.brand-tagline'),
     // Checkout Elements (1:1 with Android CheckoutScreen.kt)
@@ -1555,23 +1557,90 @@ function restartHeroCycle() {
     startHeroCycle();
 }
 
-// --- SCROLL PHYSICS (Exact match to Android Header & Pill cascading collapse) ---
+// --- ZERO-CLS GPU SCROLL PHYSICS (Hysteresis + Scroll-Direction Awareness) ---
+let headerHeightRaf = 0;
+function syncHeaderHeightVar() {
+    if (!elements.headerWrapper) return;
+    if (headerHeightRaf) cancelAnimationFrame(headerHeightRaf);
+    headerHeightRaf = requestAnimationFrame(() => {
+        const h = Math.round(elements.headerWrapper.getBoundingClientRect().height);
+        if (h > 40) {
+            document.documentElement.style.setProperty('--header-height', `${h}px`);
+        }
+    });
+}
+
+function setHeaderCollapsed(collapsed) {
+    if (!elements.headerWrapper) return;
+    elements.headerWrapper.classList.toggle('scrolled', collapsed);
+    elements.floatingBrandPill?.classList.toggle('visible', collapsed);
+    elements.bottomNavPill?.classList.toggle('compact', collapsed);
+}
+
 function setupScrollPhysics() {
+    syncHeaderHeightVar();
+    window.addEventListener('resize', syncHeaderHeightVar, { passive: true });
+    if (typeof ResizeObserver === 'function' && elements.headerWrapper) {
+        new ResizeObserver(() => {
+            if (!elements.headerWrapper.classList.contains('scrolled')) {
+                syncHeaderHeightVar();
+            }
+        }).observe(elements.headerWrapper);
+    }
+
+    if (elements.floatingBrandPill) {
+        elements.floatingBrandPill.addEventListener('click', () => {
+            setHeaderCollapsed(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    }
+
     let lastScrollY = window.scrollY;
+    let anchorY = window.scrollY;
+    let isCollapsed = false;
+    let ticking = false;
 
-    window.addEventListener('scroll', () => {
-        const currentY = window.scrollY;
+    const update = () => {
+        ticking = false;
+        const currentY = Math.max(0, window.scrollY || 0);
+        const delta = currentY - lastScrollY;
+        const searchOpen = elements.searchContainer?.classList.contains('active');
+        const inCheckout = document.body.classList.contains('checkout-mode');
 
-        // Header Collapse threshold
-        if (currentY > 36) {
-            elements.headerWrapper.classList.add('scrolled');
-            elements.bottomNavPill.classList.add('compact');
-        } else {
-            elements.headerWrapper.classList.remove('scrolled');
-            elements.bottomNavPill.classList.remove('compact');
+        if (searchOpen || inCheckout || currentY <= 56) {
+            if (isCollapsed) {
+                isCollapsed = false;
+                setHeaderCollapsed(false);
+            }
+            anchorY = currentY;
+            lastScrollY = currentY;
+            return;
+        }
+
+        // Reset direction anchor whenever direction reverses
+        if (delta > 0 && currentY < anchorY) anchorY = currentY;
+        if (delta < 0 && currentY > anchorY) anchorY = currentY;
+
+        const travel = currentY - anchorY;
+
+        if (!isCollapsed && currentY > 130 && travel > 18) {
+            isCollapsed = true;
+            setHeaderCollapsed(true);
+            anchorY = currentY;
+        } else if (isCollapsed && travel < -26) {
+            isCollapsed = false;
+            setHeaderCollapsed(false);
+            anchorY = currentY;
         }
 
         lastScrollY = currentY;
+    };
+
+    window.addEventListener('scroll', () => {
+        if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(update);
+        }
     }, { passive: true });
 }
 
@@ -2127,22 +2196,22 @@ function setupEventListeners() {
 
     if (elements.selectOnMapBtn) {
         elements.selectOnMapBtn.addEventListener('click', () => {
-            closeAddressModal();
-            openMapPicker();
+            closeAddressModal(true);
+            openMapPicker({ replace: true });
         });
         elements.selectOnMapBtn.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                closeAddressModal();
-                openMapPicker();
+                closeAddressModal(true);
+                openMapPicker({ replace: true });
             }
         });
     }
 
     if (elements.bottomSelectOnMapBtn) {
         elements.bottomSelectOnMapBtn.addEventListener('click', () => {
-            closeAddressModal();
-            openMapPicker();
+            closeAddressModal(true);
+            openMapPicker({ replace: true });
         });
     }
 
@@ -4096,8 +4165,9 @@ let isStarburstActive = false;
 
 function triggerStarburstTransition(buttonRect, onPeak) {
     if (isStarburstActive) return;
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const canvas = elements.starburstCanvas;
-    if (!canvas) {
+    if (!canvas || prefersReducedMotion) {
         if (onPeak) onPeak();
         return;
     }
@@ -4110,7 +4180,22 @@ function triggerStarburstTransition(buttonRect, onPeak) {
     const height = window.innerHeight;
     canvas.width = width * dpr;
     canvas.height = height * dpr;
-    ctx.scale(dpr, dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Safety cleanup in case background tab throttles requestAnimationFrame
+    let peakFired = false;
+    const safePeak = () => {
+        if (peakFired) return;
+        peakFired = true;
+        if (onPeak) onPeak();
+    };
+    const cleanupTimer = setTimeout(() => {
+        safePeak();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvas.classList.remove('active');
+        isStarburstActive = false;
+    }, 2600);
 
     const startX = buttonRect.left + buttonRect.width / 2;
     const startY = buttonRect.top + buttonRect.height / 2;
@@ -4172,7 +4257,6 @@ function triggerStarburstTransition(buttonRect, onPeak) {
 
     const duration = 2000; // Expanded to 2000ms for slow-motion cinematic majesty
     const startTime = performance.now();
-    let peakFired = false;
 
     function render(now) {
         const elapsed = now - startTime;
@@ -4194,9 +4278,8 @@ function triggerStarburstTransition(buttonRect, onPeak) {
         }
 
         // Detonation peak trigger at t = 0.425 (~850ms) to unveil ArtClusive page under veil
-        if (progress >= 0.425 && !peakFired) {
-            peakFired = true;
-            if (onPeak) onPeak();
+        if (progress >= 0.425) {
+            safePeak();
         }
 
         // Phase 1: Spaced-Out Firecracker Fountain Ascent (progress 0.0 -> 0.52)
@@ -4302,7 +4385,9 @@ function triggerStarburstTransition(buttonRect, onPeak) {
         if (progress < 1) {
             requestAnimationFrame(render);
         } else {
-            ctx.clearRect(0, 0, width, height);
+            clearTimeout(cleanupTimer);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
             canvas.classList.remove('active');
             isStarburstActive = false;
         }
@@ -4841,7 +4926,7 @@ function initLeafletMapIfNeeded(lat, lng) {
     }, 120);
 }
 
-export function openMapPicker() {
+export function openMapPicker(options = {}) {
     if (!elements.mapPickerOverlay) return;
     const savedLat = Number(state.deliveryAddress?.latitude);
     const savedLng = Number(state.deliveryAddress?.longitude);
@@ -4851,7 +4936,9 @@ export function openMapPicker() {
     elements.mapPickerOverlay.classList.add('open');
     elements.mapPickerOverlay.setAttribute('aria-hidden', 'false');
     if (elements.mapSuggestionsList) elements.mapSuggestionsList.style.display = 'none';
-    pushViewHash('map', '#map');
+    if (!options.fromHistory) {
+        pushViewHash('map', '#map', {}, Boolean(options.replace));
+    }
 
     initLeafletMapIfNeeded(startLat, startLng);
     handleMapSettle(startLat, startLng);
@@ -5402,7 +5489,9 @@ function showCollectionView(fromHistory = false) {
     document.body.classList.remove('artclusive-mode');
     document.body.classList.remove('checkout-mode');
     if (elements.brandTitle) elements.brandTitle.textContent = 'ARTPOURE';
+    if (elements.floatingBrandTitle) elements.floatingBrandTitle.textContent = 'ARTPOURE';
     if (elements.brandTagline) elements.brandTagline.textContent = 'HAND-PAINTED SAREES & HANDLOOMS';
+    setHeaderCollapsed(false);
     updateAmbientVideo();
     if (!fromHistory && location.hash) {
         history.pushState({ artpoureView: 'home' }, '', location.pathname + location.search);
@@ -5425,7 +5514,9 @@ function showArtClusiveView(fromHistory = false) {
     document.body.classList.add('artclusive-mode');
     document.body.classList.remove('checkout-mode');
     if (elements.brandTitle) elements.brandTitle.textContent = 'ARTCLUSIVE';
+    if (elements.floatingBrandTitle) elements.floatingBrandTitle.textContent = 'ARTCLUSIVE';
     if (elements.brandTagline) elements.brandTagline.textContent = 'ONE-OF-A-KIND HANDLOOM EDITIONS';
+    setHeaderCollapsed(false);
     updateAmbientVideo();
     renderVaultPieces();
     if (!fromHistory) {
@@ -5506,13 +5597,15 @@ function syncUiFromHistoryState() {
         }
     }
 
-    // Handle ArtClusive vs Home
+    // Handle ArtClusive vs Home (always restore Collection when leaving ArtClusive/product/checkout)
+    const staysInArtclusive = view === 'artclusive' || hash === '#artclusive' ||
+        view === 'product' || hash.startsWith('#product/') ||
+        view === 'lightbox' || hash === '#photo' ||
+        view === 'checkout' || hash === '#checkout';
     if (view === 'artclusive' || hash === '#artclusive') {
         showArtClusiveView(true);
-    } else if (!view || view === 'home') {
-        if (document.body.classList.contains('artclusive-mode') && !hash.startsWith('#product/')) {
-            showCollectionView(true);
-        }
+    } else if (!staysInArtclusive && document.body.classList.contains('artclusive-mode')) {
+        showCollectionView(true);
     }
 }
 

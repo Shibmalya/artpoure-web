@@ -102,11 +102,17 @@ body {
    CASCADING HEADER ARCHITECTURE (Layers 1, 2, 3)
    ========================================================================== */
 .header-wrapper {
-    position: sticky;
+    position: fixed;
     top: 0;
+    left: 0;
+    right: 0;
     width: 100%;
     z-index: 100;
-    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    background: var(--canvas-bg);
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    will-change: transform, opacity;
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
 }
 
 /* Layer 1: Pinned Brand Bar (Morphs into floating centered pill) */
@@ -498,58 +504,81 @@ body {
     border-color: #9E7B35;
 }
 
-/* Scrolled / Collapsed Morph State for Top Header */
+/* Zero-CLS GPU Scrolled State: full header glides upward without altering document height */
+.header-wrapper.scrolled {
+    transform: translate3d(0, -100%, 0);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.header-wrapper.scrolled .brand-layer,
 .header-wrapper.scrolled .location-layer,
 .header-wrapper.scrolled .categories-layer {
-    opacity: 0;
     pointer-events: none;
-    transform: translateY(-20px);
-    max-height: 0;
-    padding: 0 20px;
-    margin: 0;
-    overflow: hidden;
 }
 
-.header-wrapper.scrolled .brand-layer {
-    background: transparent;
-    padding: 12px 20px;
-    justify-content: center;
-}
-
-.header-wrapper.scrolled .brand-container {
-    background: var(--pill-bg);
-    border: 1px solid var(--pill-border);
-    box-shadow: var(--shadow-floating);
-    border-radius: 30px;
-    padding: 8px 24px;
+/* Dedicated centered floating pill (separate GPU layer — zero logo teleport) */
+.floating-brand-pill {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    z-index: 105;
+    display: inline-flex;
     align-items: center;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-}
-
-.header-wrapper.scrolled .brand-title {
-    font-size: 18px;
-    letter-spacing: 2.5px;
-}
-
-.header-wrapper.scrolled .brand-lockup-row {
-    gap: 7px;
-}
-
-.header-wrapper.scrolled .brand-mark-img {
-    height: 22px;
-}
-
-.header-wrapper.scrolled .brand-tagline {
-    display: none;
-}
-
-.header-wrapper.scrolled .action-icons {
-    position: absolute;
-    right: 20px;
+    gap: 8px;
+    padding: 8px 22px;
+    border-radius: 999px;
+    border: 1px solid var(--pill-border);
+    background: var(--pill-bg);
+    box-shadow: var(--shadow-floating);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    color: var(--text-primary);
+    cursor: pointer;
+    transform: translate3d(-50%, -22px, 0) scale(0.92);
     opacity: 0;
     pointer-events: none;
-    transform: translateX(40px);
+    will-change: transform, opacity;
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease, box-shadow 0.2s ease;
+}
+
+.floating-brand-pill.visible {
+    transform: translate3d(-50%, 0, 0) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.floating-brand-pill:hover {
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+}
+
+.floating-brand-pill:active {
+    transform: translate3d(-50%, 0, 0) scale(0.96);
+}
+
+.floating-brand-mark {
+    height: 20px;
+    width: auto;
+    display: block;
+}
+
+.floating-brand-title {
+    font-family: var(--font-cinzel);
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 2.5px;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+body.checkout-mode .floating-brand-pill,
+body.artclusive-mode .header-wrapper.scrolled ~ .floating-brand-pill.visible {
+    opacity: 1;
+}
+
+body.checkout-mode .floating-brand-pill {
+    opacity: 0 !important;
+    pointer-events: none !important;
 }
 
 /* ==========================================================================
@@ -560,7 +589,7 @@ body {
     z-index: 10;
     max-width: 1280px;
     margin: 0 auto;
-    padding: 16px 16px 140px;
+    padding: calc(var(--header-height, 152px) + 16px) 16px 140px;
 }
 
 /* Hero Showcase Editorial Carousel */
@@ -1043,11 +1072,21 @@ body {
 }
 
 .nav-tab-label {
-    transition: opacity 0.2s ease, max-width 0.2s ease;
+    max-width: 96px;
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: 1;
+    transition: opacity 0.2s ease, max-width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .bottom-nav-pill.compact .nav-tab-label {
-    display: none;
+    max-width: 0;
+    opacity: 0;
+}
+
+.bottom-nav-pill.compact .nav-tab {
+    gap: 0;
+    padding: 0;
 }
 
 /* Slide-out Cart Drawer */
@@ -1701,8 +1740,8 @@ body.artclusive-mode .brand-title {
     z-index: 10;
     max-width: 1280px;
     margin: 0 auto;
-    padding: 20px 16px 140px;
-    animation: fadeInScale 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    padding: calc(var(--header-height, 152px) + 16px) 16px 140px;
+    animation: fadeInScale 0.48s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .atelier-hero-card {
@@ -5961,7 +6000,11 @@ html, body {
     }
 
     .main-content {
-        padding: 10px 12px 120px;
+        padding: calc(var(--header-height, 140px) + 10px) 12px 120px;
+    }
+
+    .artclusive-page {
+        padding: calc(var(--header-height, 140px) + 10px) 12px 120px;
     }
 
     /* Stack Hero Card cleanly on mobile so text never overlaps model's face */
@@ -6218,6 +6261,23 @@ html, body {
 .history-modal {
     max-height: calc(100vh - 48px);
 }
+
+/* Accessibility: respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+    .header-wrapper,
+    .floating-brand-pill,
+    .bottom-nav-pill,
+    .nav-tab-label,
+    .product-card,
+    .editorial-detail-overlay,
+    .artclusive-page,
+    .cart-drawer,
+    .cart-drawer-overlay {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
+
 
 
 

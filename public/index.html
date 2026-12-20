@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Artpoure • Hand-Painted Sarees &amp; Indian Handlooms</title>
     <meta name="description" content="Where fuchsia meets fabric, every brushstroke finds a home. Hand-painted sarees and Indian handlooms from across India.">
-    <link rel="stylesheet" href="style.css?v=20261220d">
+    <link rel="stylesheet" href="style.css?v=20261220e">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
@@ -72,7 +72,7 @@
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
                     <span class="location-label">Delivering to</span>
                     <span class="location-sep">•</span>
-                    <span class="location-value" id="currentAddress">289, Horamavu, Bengaluru</span>
+                    <span class="location-value" id="currentAddress">Select delivery location</span>
                 </div>
                 <div class="location-change-tag">
                     <span>Change</span>
@@ -82,7 +82,7 @@
 
             <!-- Expandable Search Input -->
             <div class="search-bar-container" id="searchContainer">
-                <input type="text" class="search-input" id="searchInput" placeholder="Search Banarasi, Kundan, Anarkali...">
+                <input type="text" class="search-input" id="searchInput" placeholder="Search sarees, handlooms, motifs...">
             </div>
         </div>
 
@@ -122,6 +122,12 @@
             </div>
         </div>
     </header>
+
+    <!-- Zero-CLS Floating Brand Pill (glides down cleanly when full header hides on scroll) -->
+    <button type="button" class="floating-brand-pill" id="floatingBrandPill" aria-label="Scroll back to top">
+        <img src="images/logo-mark.png" alt="" class="floating-brand-mark">
+        <span class="floating-brand-title" id="floatingBrandTitle">ARTPOURE</span>
+    </button>
 
     <!-- Main Editorial Feed -->
     <main class="main-content">
@@ -1225,6 +1231,6 @@
     <canvas id="starburstCanvas" class="starburst-canvas"></canvas>
 
     <!-- Modular Application Logic -->
-    <script type="module" src="app.js?v=20261220d"></script>
+    <script type="module" src="app.js?v=20261220e"></script>
 </body>
 </html>
