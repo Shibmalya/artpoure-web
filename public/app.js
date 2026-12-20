@@ -62,10 +62,25 @@ function safeUrl(url, fallback = '') {
     if (typeof url !== 'string') return fallback;
     const trimmed = url.trim();
     if (!trimmed) return fallback;
-    if (/^(https?:\/\/|data:image\/(png|jpe?g|webp|gif|svg\+xml);|blob:|\/|videos\/|images\/)/i.test(trimmed)) {
+    // Block protocol-relative //evil.com and SVG data-URIs
+    if (/^(https?:\/\/|data:image\/(png|jpe?g|webp|gif);|blob:|\/(?!\/)|videos\/|images\/)/i.test(trimmed)) {
         return escapeHtml(trimmed);
     }
     return fallback;
+}
+
+function safeReadJson(key, fallback, expectedType = 'any') {
+    try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        if (expectedType === 'array') return Array.isArray(parsed) ? parsed : fallback;
+        if (expectedType === 'object') return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : fallback;
+        return parsed ?? fallback;
+    } catch (_) {
+        try { localStorage.removeItem(key); } catch (__) {}
+        return fallback;
+    }
 }
 
 function safeHex(val, fallback = '#2A2825') {
@@ -226,14 +241,14 @@ const state = {
     userGender: localStorage.getItem('artpoure_gender') || 'WOMEN',
     searchQuery: '',
     selectedVariants: {}, // productId -> variantIndex
-    wishlist: new Set(JSON.parse(localStorage.getItem('artpoure_wishlist') || '[]')),
-    cart: JSON.parse(localStorage.getItem('artpoure_cart') || '[]'),
-    appointments: JSON.parse(localStorage.getItem('artpoure_appointments') || '[]'),
-    orders: JSON.parse(localStorage.getItem('artpoure_orders') || '[]'),
+    wishlist: new Set(safeReadJson('artpoure_wishlist', [], 'array')),
+    cart: safeReadJson('artpoure_cart', [], 'array').filter(item => item && item.product && item.variant && Number.isFinite(Number(item.quantity)) && Number(item.quantity) > 0),
+    appointments: safeReadJson('artpoure_appointments', [], 'array'),
+    orders: safeReadJson('artpoure_orders', [], 'array'),
     theme: localStorage.getItem('artpoure_theme') || 'light',
     appliedPromoCode: localStorage.getItem('artpoure_promo_code') || null,
     selectedPaymentMethod: 'RAZORPAY',
-    deliveryAddress: JSON.parse(localStorage.getItem('artpoure_delivery_address') || 'null') || {
+    deliveryAddress: safeReadJson('artpoure_delivery_address', null, 'object') || {
         id: '',
         label: 'Home',
         houseFlat: '',
@@ -244,7 +259,7 @@ const state = {
         fullDisplay: 'Select delivery location',
         isGps: false
     },
-    savedAddresses: JSON.parse(localStorage.getItem('artpoure_saved_address_list') || 'null') || []
+    savedAddresses: safeReadJson('artpoure_saved_address_list', [], 'array')
 };
 
 // --- DOM ELEMENTS ---
@@ -636,14 +651,15 @@ function renderSubCategories(category) {
 function recordProductAffinity(product) {
     if (!product) return;
     try {
-        let affinityTags = JSON.parse(localStorage.getItem('artpoure_affinity_tags') || '[]');
-        let affinityCats = JSON.parse(localStorage.getItem('artpoure_affinity_cats') || '[]');
+        let affinityTags = safeReadJson('artpoure_affinity_tags', [], 'array');
+        let affinityCats = safeReadJson('artpoure_affinity_cats', [], 'array');
         if (product.category && !affinityCats.includes(product.category)) {
             affinityCats.push(product.category);
             localStorage.setItem('artpoure_affinity_cats', JSON.stringify(affinityCats.slice(-20)));
         }
         if (product.occasionTags && Array.isArray(product.occasionTags)) {
             product.occasionTags.forEach(t => {
+                if (typeof t !== 'string') return;
                 const tl = t.toLowerCase();
                 if (!affinityTags.includes(tl)) affinityTags.push(tl);
             });
@@ -656,12 +672,8 @@ function recordProductAffinity(product) {
 function computeCuratedPicks(products) {
     if (!products || products.length === 0) return [];
 
-    let affinityTags = [];
-    let affinityCats = [];
-    try {
-        affinityTags = JSON.parse(localStorage.getItem('artpoure_affinity_tags') || '[]');
-        affinityCats = JSON.parse(localStorage.getItem('artpoure_affinity_cats') || '[]');
-    } catch (_) {}
+    const affinityTags = safeReadJson('artpoure_affinity_tags', [], 'array');
+    const affinityCats = safeReadJson('artpoure_affinity_cats', [], 'array');
 
     const wishProducts = products.filter(p => state.wishlist && state.wishlist.has(p.id));
     wishProducts.forEach(p => {
@@ -2898,7 +2910,7 @@ function openCheckoutScreen(options = {}) {
 
     // Load saved address from LocalStorage only when user actually saved one (no mock defaults)
     try {
-        const savedAddr = JSON.parse(localStorage.getItem('artpoure_delivery_address') || '{}');
+        const savedAddr = safeReadJson('artpoure_delivery_address', {}, 'object');
         if (elements.checkoutHouseFlat && !elements.checkoutHouseFlat.value && savedAddr.houseFlat) {
             elements.checkoutHouseFlat.value = savedAddr.houseFlat;
         }

@@ -31,10 +31,10 @@ service firebase.storage {
       allow write: if isAdmin() && (
         request.resource == null || (
           request.resource.size < 10 * 1024 * 1024 &&
-          request.resource.contentType.matches('image/.*')
+          request.resource.contentType.matches('image/(jpeg|jpg|png|webp|gif|heic|heif)')
         ) || (
           request.resource.size < 50 * 1024 * 1024 &&
-          request.resource.contentType.matches('video/.*')
+          request.resource.contentType.matches('video/(mp4|webm|quicktime)')
         )
       );
     }

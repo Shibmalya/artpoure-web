@@ -1580,9 +1580,13 @@ exports.releaseOrderReservation = onCall(
         }
 
         const data = request.data || {};
-        const firestoreOrderId = data.firestoreOrderId || data.orderId;
-        const razorpayOrderId = data.razorpayOrderId;
-        const reason = data.reason || "payment_cancelled";
+        const firestoreOrderId = typeof (data.firestoreOrderId || data.orderId) === "string"
+            ? String(data.firestoreOrderId || data.orderId).trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 128)
+            : "";
+        const razorpayOrderId = typeof data.razorpayOrderId === "string"
+            ? data.razorpayOrderId.trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 128)
+            : "";
+        const reason = sanitizeText(data.reason, 80, "payment_cancelled");
 
         if (!firestoreOrderId && !razorpayOrderId) {
             throw new HttpsError("invalid-argument", "Missing order identifier.");
@@ -1611,7 +1615,7 @@ exports.releaseOrderReservation = onCall(
         }
 
         const orderData = orderSnap.data() || {};
-        if (orderData.userId && orderData.userId !== request.auth.uid) {
+        if (!orderData.userId || orderData.userId !== request.auth.uid) {
             throw new HttpsError("permission-denied", "Unauthorized: Caller does not match order owner.");
         }
 

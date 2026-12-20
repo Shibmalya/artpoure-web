@@ -51,7 +51,8 @@ service cloud.firestore {
         allow create, update: if request.auth != null
                               && request.auth.uid == viewerId
                               && request.resource.data.keys().hasOnly(['lastActive', 'uid'])
-                              && request.resource.data.uid == request.auth.uid;
+                              && request.resource.data.uid == request.auth.uid
+                              && request.resource.data.lastActive is timestamp;
         allow delete: if request.auth != null && request.auth.uid == viewerId;
       }
     }
