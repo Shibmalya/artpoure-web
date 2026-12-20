@@ -4225,12 +4225,15 @@ html.embedded-view .policy-container {
 /* Homepage Editorial Footer */
 .editorial-footer {
     background: var(--surface);
-    border-top: 1px solid var(--border);
-    padding: 40px 24px 125px; /* ~125px clearance for bottom floating navigation capsule */
-    margin-top: 48px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 20px;
+    box-shadow: var(--shadow-soft);
+    padding: 40px 24px;
+    margin: 48px 0 0;
     text-align: center;
     position: relative;
     z-index: 5;
+    overflow: hidden;
 }
 
 .footer-container {
@@ -4357,7 +4360,8 @@ html[data-theme="dark"] .brand-full-dark {
         padding: 18px 16px;
     }
     .editorial-footer {
-        padding: 32px 16px 120px;
+        padding: 32px 18px;
+        border-radius: 18px;
     }
 }
 
