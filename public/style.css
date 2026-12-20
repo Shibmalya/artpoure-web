@@ -27,9 +27,11 @@
     --font-serif: 'Playfair Display', Georgia, serif;
     --font-cinzel: 'Cinzel', serif;
     --font-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+    color-scheme: light;
 }
 
 [data-theme="dark"] {
+    color-scheme: dark;
     /* Editorial Dark Theme Palette */
     --canvas-bg: #141311;
     --surface: #1E1D1B;
@@ -2936,10 +2938,12 @@ body.artclusive-mode .brand-title {
     color: var(--surface);
     border: none;
     border-radius: 14px;
-    padding: 5px 12px;
+    padding: 6px 13px;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.8px;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
     transition: opacity 0.2s ease, transform 0.2s ease;
 }

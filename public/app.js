@@ -1919,10 +1919,18 @@ function setupEventListeners() {
         });
     };
 
+    const normalizeIndianMobileInput = (raw) => {
+        let digits = String(raw || '').replace(/\D/g, '');
+        if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+        else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+        else if (digits.length > 10 && digits.startsWith('91')) digits = digits.slice(-10);
+        return digits.slice(0, 10);
+    };
+
     attachLiveValidator(elements.checkoutReceiverName, elements.errReceiverName, v => v.trim().length > 0);
     if (elements.checkoutReceiverPhone) {
         elements.checkoutReceiverPhone.addEventListener('input', (e) => {
-            e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+            e.target.value = normalizeIndianMobileInput(e.target.value);
             if (/^\d{10}$/.test(e.target.value)) {
                 elements.checkoutReceiverPhone.classList.remove('input-invalid');
                 if (elements.errReceiverPhone) elements.errReceiverPhone.style.display = 'none';
@@ -1987,8 +1995,8 @@ function setupEventListeners() {
     const consultPhoneEl = document.getElementById('consultPhone');
     if (consultPhoneEl) {
         consultPhoneEl.addEventListener('input', (e) => {
-            // Strictly allow only digits and at most 10 digits (no +91 or extra characters)
-            e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+            // Strip +91 / leading 0 cleanly and preserve the 10-digit Indian mobile number
+            e.target.value = normalizeIndianMobileInput(e.target.value);
             const phoneError = document.getElementById('consultPhoneError');
             if (e.target.value.length === 10) {
                 if (phoneError) phoneError.style.display = 'none';
@@ -3183,7 +3191,7 @@ function restorePlaceOrderBtn(grandTotal) {
         const total = grandTotal !== undefined ? grandTotal : pricing.grandTotal;
         if (state.selectedPaymentMethod === 'COD') {
             if (pricing.codAdvanceInr > 0) {
-                elements.placeOrderBtnText.textContent = `PAY ADVANCE TOKEN ₹${pricing.codAdvanceInr.toLocaleString('en-IN')} & CONFIRM COD`;
+                elements.placeOrderBtnText.textContent = `PAY ₹${pricing.codAdvanceInr.toLocaleString('en-IN')} TOKEN & CONFIRM COD`;
             } else {
                 elements.placeOrderBtnText.textContent = `CONFIRM CASH ON DELIVERY (₹${total.toLocaleString('en-IN')})`;
             }
