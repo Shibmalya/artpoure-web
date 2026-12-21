@@ -2,11 +2,13 @@
 <html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#FAF8F4">
     <title>Artpoure • Hand-Painted Sarees &amp; Indian Handlooms</title>
     <meta name="description" content="Where fuchsia meets fabric, every brushstroke finds a home. Hand-painted sarees and Indian handlooms from across India.">
     <link rel="canonical" href="https://artpoure.in/">
     <meta property="og:site_name" content="Artpoure">
+    <meta property="og:locale" content="en_IN">
     <meta property="og:title" content="Artpoure • Hand-Painted Sarees &amp; Indian Handlooms">
     <meta property="og:description" content="Where fuchsia meets fabric, every brushstroke finds a home. Hand-painted sarees and Indian handlooms from across India.">
     <meta property="og:type" content="website">
@@ -18,7 +20,10 @@
     <meta name="twitter:title" content="Artpoure • Hand-Painted Sarees &amp; Indian Handlooms">
     <meta name="twitter:description" content="Where fuchsia meets fabric, every brushstroke finds a home. Hand-painted sarees and Indian handlooms from across India.">
     <meta name="twitter:image" content="https://artpoure.in/images/og-image.png">
-    <link rel="stylesheet" href="style.css?v=20261221h">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=20261221i">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="48x48" href="/images/favicon-48.png">
@@ -51,9 +56,9 @@
     }
     </script>
     <!-- Leaflet Interactive Map SDK -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
     <!-- Razorpay Standard Checkout SDK -->
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 </head>
 <body>
 
@@ -181,12 +186,12 @@
                     <span id="heroPageCounter">01 / 04</span>
                 </div>
                 <div class="hero-image-wrap">
-                    <img class="hero-model-img" id="heroModelImg" src="https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80" alt="Editorial Showcase">
+                    <img class="hero-model-img" id="heroModelImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Artpoure Editorial Showcase">
                 </div>
                 <div class="hero-info">
-                    <h1 class="hero-large-title" id="heroTitle">ANARKALI</h1>
-                    <p class="hero-sub" id="heroSub">PURE SILK CHIFFON • 3 PIECE SUITE</p>
-                    <p class="hero-price" id="heroPrice">₹16,999</p>
+                    <h1 class="hero-large-title" id="heroTitle">ARTPOURE</h1>
+                    <p class="hero-sub" id="heroSub">HAND-PAINTED SAREES &amp; INDIAN HANDLOOMS</p>
+                    <p class="hero-price" id="heroPrice"></p>
                     <button class="hero-btn" id="heroCtaBtn">EXPLORE EDITORIAL</button>
                 </div>
             </div>
@@ -283,7 +288,7 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                 <span>ARTCLUSIVE • CUSTOM STUDIO</span>
             </div>
-            <h1 class="atelier-title">One-of-a-Kind Sarees, Made Just for You</h1>
+            <h2 class="atelier-title">One-of-a-Kind Sarees, Made Just for You</h2>
             <p class="atelier-desc">
                 Work directly with our artists and weavers to create your own single-edition saree — featuring traditional weaves from across India and hand-painted artistry.
             </p>
@@ -400,7 +405,7 @@
             <div class="editorial-hero-box" id="editorialHeroBox">
                 <span class="editorial-hero-badge" id="editorialHeroBadge">HANDCRAFTED EDITION</span>
                 <span class="editorial-spec-tag" id="editorialTopLeftSpec">100% PURE SILK</span>
-                <img id="editorialHeroImg" class="editorial-hero-img" src="" alt="Editorial Piece">
+                <img id="editorialHeroImg" class="editorial-hero-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Editorial Piece">
                 <button type="button" class="editorial-hero-arrow editorial-hero-prev u-hidden" id="editorialPrevBtn" aria-label="Previous image">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"></polyline></svg>
                 </button>
@@ -433,7 +438,7 @@
                     </div>
                 </div>
 
-                <h1 class="editorial-full-title" id="editorialTitle"></h1>
+                <h2 class="editorial-full-title" id="editorialTitle"></h2>
                 <p class="editorial-full-sub" id="editorialSub"></p>
                 <span class="editorial-trust-pill" id="editorialTrustBadge">Artisan Handcrafted</span>
 
@@ -542,7 +547,7 @@
             <button class="icon-btn checkout-back-btn" id="checkoutBackBtn" title="Back to Store">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
             </button>
-            <h1 class="checkout-title">CHECKOUT</h1>
+            <h2 class="checkout-title">CHECKOUT</h2>
             <div class="checkout-security-tag">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
                 <span>256-BIT SSL ENCRYPTED</span>
@@ -945,7 +950,7 @@
                 <!-- 1. USER IDENTITY CARD (1:1 with Android) -->
                 <div class="profile-card profile-user-card">
                     <div class="profile-avatar-wrapper" id="profileAvatarWrapper" title="Click to upload profile picture">
-                        <img id="profileAvatarImg" src="" alt="Avatar" class="u-hidden">
+                        <img id="profileAvatarImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Avatar" class="u-hidden">
                         <div class="profile-avatar-fallback" id="profileAvatarFallback">
                             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                         </div>
@@ -1286,6 +1291,6 @@
     <canvas id="starburstCanvas" class="starburst-canvas"></canvas>
 
     <!-- Modular Application Logic -->
-    <script type="module" src="app.js?v=20261221d"></script>
+    <script type="module" src="app.js?v=20261221e"></script>
 </body>
 </html>

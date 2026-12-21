@@ -1957,7 +1957,7 @@ function renderConsultationsList() {
         return `
             <div class="consultation-card" data-apt-id="${aptId}">
                 <div class="consultation-card-header">
-                    <h4 class="client-name">${escapeHtml(apt.clientName || 'Bespoke Client')}</h4>
+                    <h4 class="client-name">${escapeHtml(apt.clientName || 'Custom Order Client')}</h4>
                     <span class="status-badge ${statusClass}">${escapeHtml(status)}</span>
                 </div>
 
@@ -2521,7 +2521,7 @@ function renderRazorpayLinks() {
         }
 
         const canCancel = (status === 'created' || status === 'partially_paid');
-        const whatsappMsg = encodeURIComponent(`Namaste ${cust.name || 'Client'}, here is your bespoke payment link from Artpoure: ${l.short_url} for ₹${amountFormatted}.`);
+        const whatsappMsg = encodeURIComponent(`Namaste ${cust.name || 'Client'}, here is your custom order payment link from Artpoure: ${l.short_url} for ₹${amountFormatted}.`);
         const safeLinkId = escapeHtml(l.id);
         const safeShortUrl = safeUrl(l.short_url || '');
         const safeCustTel = escapeHtml(String(cust.contact || '').replace(/[^0-9+]/g, ''));
@@ -2551,7 +2551,7 @@ function renderRazorpayLinks() {
 
                     <div class="order-info-column">
                         <span class="order-info-label">Purpose / Description</span>
-                        <span class="rzp-val-primary">${escapeHtml(l.description || 'Bespoke Order')}</span>
+                        <span class="rzp-val-primary">${escapeHtml(l.description || 'Custom Order')}</span>
                         ${l.expire_by ? `<span class="rzp-sub-muted">Expires: ${new Date(l.expire_by * 1000).toLocaleDateString('en-IN')}</span>` : ''}
                     </div>
                 </div>
@@ -2675,7 +2675,7 @@ async function handleCreatePaymentLinkSubmit(e) {
 
         if (el.generatedLinkInput) el.generatedLinkInput.value = shortUrl || '';
         if (el.shareWhatsappBtn) {
-            const waMsg = encodeURIComponent(`Namaste ${name}, here is your bespoke payment link from Artpoure: ${shortUrl} for ₹${Math.round(amount).toLocaleString('en-IN')} (${description}).`);
+            const waMsg = encodeURIComponent(`Namaste ${name}, here is your custom order payment link from Artpoure: ${shortUrl} for ₹${Math.round(amount).toLocaleString('en-IN')} (${description}).`);
             el.shareWhatsappBtn.href = `https://wa.me/91${cleanPhone}?text=${waMsg}`;
         }
         if (el.linkSuccessCard) el.linkSuccessCard.style.display = 'block';
@@ -2859,8 +2859,8 @@ function renderWaitlistList() {
             const waUrl = `https://wa.me/91${phone10}?text=${waText}`;
             outreachBtnHtml = `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-card-action btn-outreach-whatsapp">💬 WhatsApp</a>`;
         } else if (isEmail) {
-            const subject = encodeURIComponent(`Artpoure Atelier: Priority Alert for ${item.category || ''}`);
-            const body = encodeURIComponent(`Namaste,\n\nThe ${item.category || ''} collection you requested priority notification for has just been released at Artpoure Atelier.\n\nExplore our latest weaves: https://artpoure.in\n\nWarm regards,\nArtpoure Atelier Concierge`);
+            const subject = encodeURIComponent(`Artpoure Studio: Priority Alert for ${item.category || ''}`);
+            const body = encodeURIComponent(`Namaste,\n\nThe ${item.category || ''} collection you requested priority notification for has just been released at Artpoure Studio.\n\nExplore our latest weaves: https://artpoure.in\n\nWarm regards,\nArtpoure Support`);
             const mailUrl = `mailto:${safeContact}?subject=${subject}&body=${body}`;
             outreachBtnHtml = `<a href="${mailUrl}" class="btn-card-action btn-outreach-email">✉ Email</a>`;
         }

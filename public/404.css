@@ -1,67 +1,117 @@
-body {
-    background: #ECEFF1;
-    color: rgba(0, 0, 0, 0.87);
-    font-family: Roboto, Helvetica, Arial, sans-serif;
+*, *::before, *::after {
+    box-sizing: border-box;
     margin: 0;
     padding: 0;
 }
-#message {
-    background: white;
-    max-width: 360px;
-    margin: 100px auto 16px;
-    padding: 32px 24px 16px;
-    border-radius: 3px;
+
+body {
+    min-height: 100vh;
+    background: linear-gradient(160deg, #FAF8F4 0%, #F1ECE1 100%);
+    color: #1A1A1A;
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
 }
-#message h3 {
-    color: #888;
-    font-weight: normal;
-    font-size: 16px;
-    margin: 16px 0 12px;
-}
-#message h2 {
-    color: #ffa100;
-    font-weight: bold;
-    font-size: 16px;
-    margin: 0 0 8px;
-}
-#message h1 {
-    font-size: 22px;
-    font-weight: 300;
-    color: rgba(0, 0, 0, 0.6);
-    margin: 0 0 16px;
-}
-#message p {
-    line-height: 140%;
-    margin: 16px 0 24px;
-    font-size: 14px;
-}
-#message a {
-    display: block;
+
+.not-found-card {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(226, 224, 216, 0.9);
+    border-radius: 22px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.06);
+    max-width: 460px;
+    width: 100%;
+    padding: 40px 28px 32px;
     text-align: center;
-    background: #039be5;
+}
+
+.not-found-logo {
+    height: 92px;
+    width: auto;
+    display: block;
+    margin: 0 auto 18px;
+}
+
+.not-found-code {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: #8C6D3F;
+    margin-bottom: 8px;
+}
+
+.not-found-title {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: #1A1A1A;
+    margin-bottom: 12px;
+}
+
+.not-found-desc {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #5C5954;
+    margin-bottom: 26px;
+}
+
+.not-found-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.not-found-btn {
+    display: inline-block;
+    padding: 13px 22px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
     text-transform: uppercase;
     text-decoration: none;
-    color: white;
-    padding: 16px;
-    border-radius: 4px;
+    transition: transform 0.2s ease, background-color 0.2s ease;
 }
-#message,
-#message a {
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+
+.not-found-btn:hover {
+    transform: translateY(-1px);
 }
-#load {
-    color: rgba(0, 0, 0, 0.4);
-    text-align: center;
-    font-size: 13px;
+
+.not-found-btn-primary {
+    background: #1A1A1A;
+    color: #FAF8F4;
 }
-@media (max-width: 600px) {
-    body,
-    #message {
-        margin-top: 0;
-        background: white;
-        box-shadow: none;
+
+.not-found-btn-primary:hover {
+    background: #33302B;
+}
+
+.not-found-btn-secondary {
+    background: transparent;
+    color: #1A1A1A;
+    border: 1px solid #CFC9BC;
+}
+
+.not-found-btn-secondary:hover {
+    background: rgba(140, 109, 63, 0.08);
+}
+
+.not-found-tagline {
+    font-size: 11px;
+    color: #6E6D6A;
+    letter-spacing: 0.4px;
+}
+
+@media (max-width: 480px) {
+    .not-found-card {
+        padding: 32px 20px 26px;
+        border-radius: 18px;
     }
-    body {
-        border-top: 16px solid #ffa100;
+    .not-found-title {
+        font-size: 22px;
     }
 }

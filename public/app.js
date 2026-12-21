@@ -166,7 +166,7 @@ const FALLBACK_PRODUCTS = [
         fullName: "Heritage Temple Border Kanjeevaram Silk",
         category: "SAREES",
         priceInr: 24999,
-        description: "Heavy Korvai woven Kanjeevaram featuring pure silver zari dipped in 24k gold, passed through master looms.",
+        description: "Heavy Korvai woven Kanjeevaram featuring a rich handwoven zari border, crafted on traditional looms.",
         details: "Pure Mulberry Silk • Korvai Technique • GI Tagged • 6.3m length",
         imageUrl: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=800&q=80",
         variants: [
@@ -3672,7 +3672,7 @@ async function validateAndPlaceOrder() {
             currency: currency || "INR",
             name: "Artpoure",
             image: "https://artpoure.in/images/rzp-logo.png",
-            description: `Haute Ethnic Commission #${firestoreOrderId}`,
+            description: `Artpoure Order #${firestoreOrderId}`,
             order_id: razorpayOrderId,
             theme: {
                 color: "#5C4033"
